@@ -25,7 +25,7 @@ const LONG_RUN_S = 7200;
 const CMD_MAX_AGE_S = 600;
 const QUEUE_MAX = 10; // queued text replies per session
 const RESULT_TTL_S = 3600;
-const TICK_MS = 5000;
+const TICK_MS = num(process.env.AW_TICK_MS, 5000); // AW_TICK_MS: checks only
 const SAMPLE_EVERY = 3; // process sampling every 15 s
 const CPU_FLOOR_S = 0.5; // per 60 s window
 const RESUME_MODEL = process.env.AW_RESUME_MODEL || '';
@@ -37,10 +37,9 @@ let away = true; // P0 has no presence detection: holds are on unless the watch 
 let askSeq = 0;
 const ASK_EPOCH = Date.now().toString(36); // ask ids stay unique across relay restarts
 const newAskId = () => `a-${ASK_EPOCH}-${++askSeq}`;
-const results = new Map(); // reply_id -> written at (ms)
-const inFlight = new Set();
 
 const now = () => Date.now();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const iso = (t = now()) => new Date(t).toISOString();
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 const clip = (s, n) => {
@@ -129,10 +128,27 @@ function releaseHold(s, output, askId) {
   }
 }
 
+// Runs in the session's actor. Queued replies get a final result, never silently dropped.
 function removeSession(s) {
   releaseHold(s, {});
+  for (const q of s.queue) setResult(q.reply_id, s.id, { status: 'expired', via: 'none', error: 'session_removed' });
+  s.queue = [];
   sessions.delete(s.id);
   log(`${s.id} removed`);
+}
+
+// ---------- per-session actor ----------
+// Every event that touches a session's replies, asks or holds runs as one step of that session's
+// actor, strictly in arrival order: inbox commands (enqueued on arrival, before anything async),
+// hook events, hold timeouts, resume start/exit, tick expiry/delivery, acknowledge/removal.
+// A step may await (a resume claim, a spawn); the next step of that session waits for it.
+const actors = new Map(); // key (session id) -> tail of its step chain
+function inActor(key, fn) {
+  const p = (actors.get(key) || Promise.resolve()).then(() => fn());
+  const tail = p.catch((e) => log(`${key} step failed: ${e.stack || e.message}`));
+  actors.set(key, tail);
+  tail.then(() => { if (actors.get(key) === tail) actors.delete(key); });
+  return p;
 }
 
 // ---------- normalisation (§4.2) ----------
@@ -383,6 +399,15 @@ async function onHook(harness, raw, pidHeader, res) {
   const ad = adapters.get(harness);
   const nativeId = ad ? ad.nativeId(raw) : raw.session_id || raw.sessionId;
   if (!nativeId) return {};
+  // The events apply in the session's actor; waiting for a held answer or the PID snapshot does not.
+  const out = await inActor(newSession(harness, nativeId).id, () => hookStep(harness, ad, nativeId, raw, pidHeader, res));
+  if (out.hold) return out.hold;
+  await out.attrib; // keeps the shim (and so its parent chain) alive while the snapshot is taken
+  publish();
+  return {};
+}
+
+function hookStep(harness, ad, nativeId, raw, pidHeader, res) {
   const cwd = ad ? ad.cwd(raw) : raw.cwd || null;
   const probe = newSession(harness, nativeId, cwd);
   let s = sessions.get(probe.id);
@@ -404,30 +429,27 @@ async function onHook(harness, raw, pidHeader, res) {
   const turnStart = evs.some((e) => e.t === 'session_start' || e.t === 'prompt') || (!wasActive && ACTIVE.has(s.state));
 
   // Harness PID attribution (3.2, via the shim's PID instead of the TCP owner table). Runs alongside
-  // a hold; nothing is awaited between apply() and binding the hold to its ask.
+  // a hold; the hold is bound to its ask within this step.
   const attrib = attribute(s, harness, pidHeader, turnStart);
 
   const askEv = evs.find((e) => e.t === 'ask' && e.holdable);
   const ask = askEv && s.ask && s.ask.id === askEv.askId ? s.ask : null;
-  if (!ask || !away) {
-    await attrib; // keeps the shim (and so its parent chain) alive while the snapshot is taken
-    publish();
-    return {};
-  }
+  if (!ask || !away) return { attrib };
   attrib.then(publish);
   ask.held = true;
   const id = ask.id;
-  return new Promise((resolve) => {
+  const hold = new Promise((resolve) => {
     const h = { resolve: (out) => { resolve(out); publish(); }, timer: null };
-    h.timer = setTimeout(() => { if (s.holds.get(id) === h) { log(`${s.id} hold ${id} timed out`); releaseHold(s, {}, id); } }, HOLD_S * 1000);
+    h.timer = setTimeout(() => inActor(s.id, () => { if (s.holds.get(id) === h) { log(`${s.id} hold ${id} timed out`); releaseHold(s, {}, id); } }), HOLD_S * 1000);
     s.holds.set(id, h);
     // hook process gone (harness killed, hook timeout): drop this hold only
     res.on('close', () => {
-      if (!res.writableEnded && s.holds.get(id) === h) { log(`${s.id} hook for ${id} disconnected`); releaseHold(s, {}, id); }
+      if (!res.writableEnded) inActor(s.id, () => { if (s.holds.get(id) === h) { log(`${s.id} hook for ${id} disconnected`); releaseHold(s, {}, id); } });
     });
     log(`${s.id} holding ${ask.kind} ${id} up to ${HOLD_S}s`);
     publish();
   });
+  return { hold };
 }
 
 // recheck: a new turn started, so look again even if a pid is known.
@@ -462,26 +484,22 @@ function resume(s, text) {
   return adapters.launch(s, 'claude', args, log);
 }
 
-// R3 with a reservation taken synchronously and a claim persisted (results/<reply_id> = queued)
-// before the spawn, so neither a second reply nor a replay after a restart starts another resume.
+// R3, run inside the session's actor (so never two at once). The claim (results/<reply_id> = queued
+// via resume) is persisted before the spawn, so a replay or a restart never starts it again.
+const CLAIM_TIMEOUT_MS = 15000;
 async function startResume(s, text, replyId) {
+  const claimed = await Promise.race([setResult(replyId, s.id, { status: 'queued', via: 'resume' }).then(() => true), sleep(CLAIM_TIMEOUT_MS).then(() => false)]);
+  if (!claimed) { log(`${s.id} resume not started: claim for ${replyId} not persisted`); return false; }
   const at = now();
   s.resuming = at;
   s.resume_seen = false;
-  try {
-    await writeResult(replyId, s.id, { status: 'queued', via: 'resume' });
-    const child = await resume(s, text);
-    if (child) {
-      // the reservation ends when this process exits (its turn is over), not after a fixed time
-      child.once('exit', () => { if (s.resuming === at) { s.resuming = 0; log(`${s.id} resumed process exited`); } });
-      pushMessage(s, 'user', text);
-      return true;
-    }
-  } catch (e) {
-    log(`${s.id} resume failed: ${e.message}`);
-  }
-  s.resuming = 0;
-  return false;
+  let child = null;
+  try { child = await resume(s, text); } catch (e) { log(`${s.id} resume failed: ${e.message}`); }
+  if (!child) { s.resuming = 0; return false; }
+  // the reservation ends when this process exits (its turn is over), not after a fixed time
+  child.once('exit', () => inActor(s.id, () => { if (s.resuming === at) { s.resuming = 0; log(`${s.id} resumed process exited`); } }));
+  pushMessage(s, 'user', text);
+  return true;
 }
 
 async function routeReply(cmd, replyId) {
@@ -541,7 +559,7 @@ async function routeReply(cmd, replyId) {
 function routeControl(cmd) {
   if (cmd.op === 'away') {
     away = cmd.value !== false;
-    if (!away) for (const s of sessions.values()) releaseHold(s, {});
+    if (!away) for (const s of sessions.values()) inActor(s.id, () => releaseHold(s, {}));
     return { status: 'delivered', via: 'none' };
   }
   const s = sessions.get(cmd.session_id);
@@ -552,7 +570,8 @@ function routeControl(cmd) {
       if (s.state === 'stalled') { s.last_progress_at = now(); setState(s, 'working'); }
       break;
     case 'ack':
-      if (s.state === 'done' || s.state === 'error') { setState(s, 'idle'); if (s.ended && !s.sim) removeSession(s); }
+      // removed now only if no reply is queued or resuming; otherwise the tick removes it once drained
+      if (s.state === 'done' || s.state === 'error') { setState(s, 'idle'); if (s.ended && !s.sim && !s.queue.length && !s.resuming) removeSession(s); }
       break;
     case 'stall_after':
       s.stall_after_s = Math.max(60, Math.min(7200, num(cmd.seconds, STALL_AFTER_S)));
@@ -567,63 +586,125 @@ function routeControl(cmd) {
   return { status: 'delivered', via: 'none' };
 }
 
-// Writes for one reply_id run one after another (a slow "queued" PUT cannot land after a later
-// "expired"), and a result never goes back from delivered/failed/expired to queued.
+// ---------- reply results (§4.5) ----------
+// One record per reply_id: received (memory only) -> queued -> delivered | failed | expired.
+// A final status is never changed or regressed. Each record is persisted by its own writer: one
+// PUT at a time, the latest state wins, retried with capped backoff, independent of delivery (a
+// failed write never repeats a delivery). An inbox entry is deleted once a result for it persisted.
+// Results persisted before a restart are loaded first, so a replayed reply_id is never acted on again.
 const TERMINAL = new Set(['delivered', 'failed', 'expired']);
-const finalResults = new Set(); // reply_ids with a terminal result
-const resultWrites = new Map(); // reply_id -> tail of its write chain
-function writeResult(replyId, sessionId, r) {
-  results.set(replyId, now());
-  const p = (resultWrites.get(replyId) || Promise.resolve()).catch(() => {}).then(() => {
-    if (!TERMINAL.has(r.status) && finalResults.has(replyId)) return;
-    if (TERMINAL.has(r.status)) finalResults.add(replyId);
-    return db.put(`results/${replyId}`, { type: 'reply_result', reply_id: replyId, session_id: sessionId || null, status: r.status, via: r.via, error: r.error || null, at: iso() });
-  });
-  resultWrites.set(replyId, p);
-  p.catch(() => {}).then(() => { if (resultWrites.get(replyId) === p) resultWrites.delete(replyId); });
-  return p;
+const replies = new Map(); // reply_id -> record
+const backoff = (n) => Math.min(30000, 1000 * 2 ** n);
+
+function replyRecord(replyId, sessionId) {
+  let rec = replies.get(replyId);
+  if (!rec) {
+    rec = { status: 'received', via: 'none', error: null, session_id: sessionId || null, at: now(), v: 0, wv: 0, writing: false, keys: new Set(), waiters: [] };
+    replies.set(replyId, rec);
+  }
+  return rec;
 }
 
-// A failed RTDB call (result lookup, result write, inbox delete) is retried with backoff while the
-// claim stays held; a reply already routed is never routed again, and once its result is written
-// only the inbox deletion is retried.
-const INBOX_RETRIES = 5; // 1 + 2 + 4 + 8 s
-async function handleInbox(key, cmd, attempt = 0, routed = null, written = false) {
+// Resolves once this state (or a later one) is persisted.
+function setResult(replyId, sessionId, r) {
+  const rec = replyRecord(replyId, sessionId);
+  if (!TERMINAL.has(rec.status)) {
+    Object.assign(rec, { status: r.status, via: r.via, error: r.error || null, at: now() });
+    if (sessionId) rec.session_id = sessionId;
+    rec.v++;
+    flushResult(replyId, rec);
+  }
+  if (rec.wv >= rec.v) return Promise.resolve();
+  return new Promise((resolve) => rec.waiters.push({ v: rec.v, resolve }));
+}
+
+async function flushResult(replyId, rec) {
+  if (rec.writing) return;
+  rec.writing = true;
+  for (let fails = 0; rec.wv < rec.v;) {
+    const v = rec.v;
+    try {
+      await db.put(`results/${replyId}`, { type: 'reply_result', reply_id: replyId, session_id: rec.session_id, status: rec.status, via: rec.via, error: rec.error, at: iso(rec.at) });
+      rec.wv = v;
+      fails = 0;
+      rec.waiters = rec.waiters.filter((w) => (w.v <= v ? (w.resolve(), false) : true));
+      for (const k of rec.keys) deleteInbox(k);
+      rec.keys.clear();
+    } catch (e) {
+      log(`result ${replyId} (${rec.status}) not written, retrying: ${e.message}`);
+      await sleep(backoff(fails++));
+    }
+  }
+  rec.writing = false;
+}
+
+const deleting = new Set();
+async function deleteInbox(key) {
+  if (deleting.has(key)) return;
+  deleting.add(key);
+  for (let fails = 0; fails < 10; fails++) {
+    try { await db.del(`inbox/${key}`); break; } catch (e) {
+      log(`inbox ${key} not deleted, retrying: ${e.message}`);
+      await sleep(backoff(fails));
+    }
+  }
+  deleting.delete(key); // after 10 failures it is left for the next stream connect (its result is persisted)
+}
+
+async function loadResults() {
+  for (let n = 0; ; n++) {
+    try {
+      const all = (await db.get('results')) || {};
+      for (const [id, r] of Object.entries(all)) {
+        if (!r || typeof r !== 'object') continue;
+        const at = Date.parse(r.at) || now();
+        replies.set(id, { status: r.status, via: r.via || 'none', error: r.error || null, session_id: r.session_id || null, at, v: 1, wv: 1, writing: false, keys: new Set(), waiters: [] });
+        // left non-final by the previous run: it cannot continue (sessions are not persisted)
+        if (!TERMINAL.has(r.status)) {
+          setResult(id, r.session_id, r.via === 'resume'
+            ? { status: 'failed', via: 'none', error: 'relay_restarted_during_resume' }
+            : { status: 'expired', via: 'none', error: 'relay_restarted' });
+        }
+      }
+      log(`results loaded (${replies.size})`);
+      return;
+    } catch (e) {
+      log(`cannot load results, retrying: ${e.message}`);
+      await sleep(backoff(n));
+    }
+  }
+}
+
+// Synchronous on arrival: the reply is registered and its step queued on its session's actor
+// before anything async, so replies to one session are handled in arrival order.
+function handleInbox(key, cmd) {
   if (!cmd || typeof cmd !== 'object') return;
   const replyId = String(cmd.reply_id || key).replace(/[.$#[\]/]/g, '_');
-  const claim = `r:${replyId}`;
-  if (!attempt && (inFlight.has(key) || inFlight.has(claim))) return;
-  inFlight.add(key);
-  inFlight.add(claim);
-  let r = routed;
-  let retry = false;
-  try {
-    // Idempotency across restarts: a result already persisted for this reply_id means it was handled.
-    if (!r && !results.has(replyId) && await db.get(`results/${replyId}`)) {
-      results.set(replyId, now());
-      log(`inbox ${key}: reply ${replyId} already handled`);
-    }
-    if (!r && !results.has(replyId)) {
-      const age = cmd.sent_at ? (now() - Date.parse(cmd.sent_at)) / 1000 : 0;
-      if (age > CMD_MAX_AGE_S) r = { status: 'expired', via: 'none', error: 'too_old' };
-      else if (cmd.type === 'reply') r = await routeReply(cmd, replyId);
-      else if (cmd.type === 'control') r = routeControl(cmd);
-      else r = { status: 'failed', via: 'none', error: 'unknown_type' };
-      log(`inbox ${key}: ${cmd.type}/${cmd.kind || cmd.op} ${cmd.session_id || ''} -> ${r.status} via ${r.via}${r.error ? ` (${r.error})` : ''}`);
-    }
-    if (r && !written) {
-      await writeResult(replyId, cmd.session_id, r);
-      written = true;
-      publish();
-    }
-    await db.del(`inbox/${key}`);
-  } catch (e) {
-    retry = attempt + 1 < INBOX_RETRIES;
-    log(`inbox ${key} failed (attempt ${attempt + 1}): ${e.message}${retry ? '' : '; left for the next stream connect'}`);
-  } finally {
-    if (retry) setTimeout(() => handleInbox(key, cmd, attempt + 1, r, written), 1000 * 2 ** attempt);
-    else { inFlight.delete(key); inFlight.delete(claim); }
+  const known = replies.get(replyId);
+  if (known) {
+    if (known.wv > 0) deleteInbox(key); else known.keys.add(key);
+    return;
   }
+  const rec = replyRecord(replyId, cmd.session_id);
+  rec.keys.add(key);
+  inActor(String(cmd.session_id || '*'), () => runCommand(key, replyId, cmd)).catch(() => {});
+}
+
+async function runCommand(key, replyId, cmd) {
+  let r;
+  try {
+    const age = cmd.sent_at ? (now() - Date.parse(cmd.sent_at)) / 1000 : 0;
+    if (age > CMD_MAX_AGE_S) r = { status: 'expired', via: 'none', error: 'too_old' };
+    else if (cmd.type === 'reply') r = await routeReply(cmd, replyId);
+    else if (cmd.type === 'control') r = routeControl(cmd);
+    else r = { status: 'failed', via: 'none', error: 'unknown_type' };
+  } catch (e) {
+    log(`inbox ${key}: ${e.stack || e.message}`);
+    r = { status: 'failed', via: 'none', error: 'relay_error' };
+  }
+  log(`inbox ${key}: ${cmd.type}/${cmd.kind || cmd.op} ${cmd.session_id || ''} -> ${r.status} via ${r.via}${r.error ? ` (${r.error})` : ''}`);
+  setResult(replyId, cmd.session_id, r);
+  publish();
 }
 
 function onInboxEvent(type, ev) {
@@ -645,55 +726,11 @@ let tickN = 0;
 async function tick() {
   tickN++;
   const t = now();
-  let changed = false;
-  const before = new Map([...sessions.values()].map((s) => [s.id, s.state]));
-
+  // each session's checks run as a step of its actor (one pending tick step per session at most)
   for (const s of sessions.values()) {
-    // P2: transcript growth
-    if (s.transcript && !s.sim) {
-      try {
-        const st = fs.statSync(s.transcript);
-        const sig = `${st.size}:${st.mtimeMs}`;
-        if (s.tstat && s.tstat !== sig && ACTIVE.has(s.state)) progress(s);
-        s.tstat = sig;
-      } catch { /* not created yet */ }
-    }
-    // Antigravity suspected approval (§3.5)
-    if (s.harness === 'antigravity' && s.state === 'working' && s.phase === 'tool' && s.tool &&
-        /run|command|shell|exec|terminal/i.test(s.tool.name || '') && t - s.tool.at > SUSPECT_S * 1000 &&
-        t - s.last_progress_at > SUSPECT_S * 1000) {
-      s.ask = { id: newAskId(), kind: 'suspected_approval', text: `May be waiting for approval: ${s.tool.name}`, options: [], held: false };
-      setState(s, 'needs_input');
-    }
-    // D15 stall
-    const limit = (s.stall_after_s || STALL_AFTER_S) * 1000;
-    if (s.state === 'working' && !s.never_stall && !(s.snooze_until > t) && t - s.last_progress_at > limit) setState(s, 'stalled');
-    // long-run tag (informational)
-    const long = s.state === 'working' && t - s.state_since > LONG_RUN_S * 1000;
-    if (long !== s.flags.long) { s.flags.long = long; changed = true; }
-    // done/error TTL, idle removal
-    if ((s.state === 'done' || s.state === 'error') && t - s.state_since > DONE_TTL_S * 1000) setState(s, 'idle');
-    // (kept while a queued reply or a resume is pending, so the reply gets its result)
-    if (s.state === 'idle' && !s.sim && !s.queue.length && !s.resuming && (s.ended || t - s.state_since > IDLE_REMOVE_S * 1000)) { removeSession(s); changed = true; continue; }
-    // queued texts that can no longer be delivered: too old; a resume that never reported within
-    // RESUME_WAIT_S (no competitor is launched); an answer to an ask that is no longer the open one
-    const unconfirmed = s.resuming && !s.resume_seen && t - s.resuming > RESUME_WAIT_S * 1000;
-    s.queue = s.queue.filter((q) => {
-      let r = null;
-      if (t - q.at > CMD_MAX_AGE_S * 1000) r = { status: 'expired', via: 'none', error: 'no_delivery_path' };
-      else if (unconfirmed) r = { status: 'failed', via: 'none', error: 'resume_unconfirmed' };
-      else if (q.ask_id && (!s.ask || s.ask.id !== q.ask_id)) r = { status: 'expired', via: 'none', error: 'ask_changed' };
-      if (r) writeResult(q.reply_id, s.id, r).catch(() => {});
-      return !r;
-    });
-    // deliver the oldest queued text once the harness process has gone (R3); one resume at a time
-    if (s.queue.length && canResume(s) && s.state !== 'working') {
-      const q = s.queue.shift();
-      changed = true;
-      startResume(s, q.text, q.reply_id)
-        .then((ok) => writeResult(q.reply_id, s.id, ok ? { status: 'delivered', via: 'resume' } : { status: 'failed', via: 'none', error: 'resume_failed' }))
-        .then(publish).catch(() => {});
-    }
+    if (s.tickPending) continue;
+    s.tickPending = true;
+    inActor(s.id, () => { s.tickPending = false; return tickSession(s, now()); }).then((ch) => ch && publish(), () => {});
   }
 
   // P3 + process exit, every SAMPLE_EVERY ticks, only if some session needs it.
@@ -702,50 +739,104 @@ async function tick() {
   const watched = [...sessions.values()].filter((s) => s.pid && (ACTIVE.has(s.state) || !s.ended));
   if (tickN % SAMPLE_EVERY === 0 && watched.length) {
     const snap = await procs.snapshot(8000);
-    if (snap) {
-      for (const s of watched) {
-        if (!snap.has(s.pid)) {
-          if (!ACTIVE.has(s.state)) { s.ended = true; changed = true; continue; }
-          if (!s.pid_gone_at) s.pid_gone_at = t;
-          if (t - s.pid_gone_at >= EXIT_GRACE_S * 1000) {
-            const ad = adapters.get(s.harness);
-            const why = ad && ad.onExit(s);
-            releaseHold(s, {});
-            s.ask = null;
-            s.ended = true;
-            s.last_error = why ? clip(`process_exited: ${why}`, 500) : 'process_exited';
-            setState(s, 'error');
-          }
-          continue;
-        }
-        s.pid_gone_at = null;
-        if (!ACTIVE.has(s.state)) continue;
-        if (s.phase !== 'tool' && s.phase !== 'subagent' && s.state !== 'stalled') { s.cpu = { prev: new Map(), win: [] }; continue; }
-        let delta = 0;
-        const next = new Map();
-        for (const p of procs.descendants(snap, s.pid)) {
-          next.set(p.pid, p.cpu);
-          const prev = s.cpu.prev.get(p.pid);
-          delta += prev === undefined ? (s.cpu.primed ? p.cpu : 0) : Math.max(0, p.cpu - prev);
-        }
-        s.cpu.prev = next;
-        s.cpu.primed = true;
-        s.cpu.win.push({ t, d: delta });
-        s.cpu.win = s.cpu.win.filter((w) => t - w.t <= 60000);
-        const sum = s.cpu.win.reduce((a, w) => a + w.d, 0);
-        if (sum >= CPU_FLOOR_S && delta > 0) progress(s);
-      }
+    if (snap) for (const s of watched) inActor(s.id, () => sampleSession(s, snap, t)).then((ch) => ch && publish(), () => {});
+  }
+
+  // prune final results
+  for (const [id, rec] of replies) {
+    if (TERMINAL.has(rec.status) && rec.wv === rec.v && !rec.writing && t - rec.at > RESULT_TTL_S * 1000) {
+      replies.delete(id);
+      db.del(`results/${id}`).catch(() => {});
     }
   }
+}
 
-  // prune results
-  for (const [id, at] of results) {
-    if (t - at > RESULT_TTL_S * 1000) { results.delete(id); finalResults.delete(id); db.del(`results/${id}`).catch(() => {}); }
+// P2 transcript, stall, TTLs, removal and the reply queue of one session. Runs in its actor.
+async function tickSession(s, t) {
+  if (sessions.get(s.id) !== s) return false;
+  const before = s.state;
+  let changed = false;
+  // P2: transcript growth
+  if (s.transcript && !s.sim) {
+    try {
+      const st = fs.statSync(s.transcript);
+      const sig = `${st.size}:${st.mtimeMs}`;
+      if (s.tstat && s.tstat !== sig && ACTIVE.has(s.state)) progress(s);
+      s.tstat = sig;
+    } catch { /* not created yet */ }
   }
+  // Antigravity suspected approval (§3.5)
+  if (s.harness === 'antigravity' && s.state === 'working' && s.phase === 'tool' && s.tool &&
+      /run|command|shell|exec|terminal/i.test(s.tool.name || '') && t - s.tool.at > SUSPECT_S * 1000 &&
+      t - s.last_progress_at > SUSPECT_S * 1000) {
+    s.ask = { id: newAskId(), kind: 'suspected_approval', text: `May be waiting for approval: ${s.tool.name}`, options: [], held: false };
+    setState(s, 'needs_input');
+  }
+  // D15 stall
+  const limit = (s.stall_after_s || STALL_AFTER_S) * 1000;
+  if (s.state === 'working' && !s.never_stall && !(s.snooze_until > t) && t - s.last_progress_at > limit) setState(s, 'stalled');
+  // long-run tag (informational)
+  const long = s.state === 'working' && t - s.state_since > LONG_RUN_S * 1000;
+  if (long !== s.flags.long) { s.flags.long = long; changed = true; }
+  // done/error TTL, idle removal (kept while a reply is queued or resuming, so it gets its result)
+  if ((s.state === 'done' || s.state === 'error') && t - s.state_since > DONE_TTL_S * 1000) setState(s, 'idle');
+  if (s.state === 'idle' && !s.sim && !s.queue.length && !s.resuming && (s.ended || t - s.state_since > IDLE_REMOVE_S * 1000)) { removeSession(s); return true; }
+  // queued texts that can no longer be delivered: too old; a resume that never reported within
+  // RESUME_WAIT_S (no competitor is launched); an answer to an ask that is no longer the open one
+  const unconfirmed = s.resuming && !s.resume_seen && t - s.resuming > RESUME_WAIT_S * 1000;
+  s.queue = s.queue.filter((q) => {
+    let r = null;
+    if (t - q.at > CMD_MAX_AGE_S * 1000) r = { status: 'expired', via: 'none', error: 'no_delivery_path' };
+    else if (unconfirmed) r = { status: 'failed', via: 'none', error: 'resume_unconfirmed' };
+    else if (q.ask_id && (!s.ask || s.ask.id !== q.ask_id)) r = { status: 'expired', via: 'none', error: 'ask_changed' };
+    if (r) setResult(q.reply_id, s.id, r);
+    return !r;
+  });
+  // deliver the oldest queued text once the harness process has gone (R3); one resume at a time
+  if (s.queue.length && canResume(s) && s.state !== 'working') {
+    const q = s.queue.shift();
+    const ok = await startResume(s, q.text, q.reply_id);
+    setResult(q.reply_id, s.id, ok ? { status: 'delivered', via: 'resume' } : { status: 'failed', via: 'none', error: 'resume_failed' });
+    changed = true;
+  }
+  return changed || before !== s.state;
+}
 
-  for (const s of sessions.values()) if (before.get(s.id) !== s.state) changed = true;
-  if (before.size !== sessions.size) changed = true;
-  if (changed) publish();
+// P3: exit detection and CPU progress for one session from a process snapshot. Runs in its actor.
+function sampleSession(s, snap, t) {
+  if (sessions.get(s.id) !== s || !s.pid) return false;
+  const before = s.state;
+  if (!snap.has(s.pid)) {
+    if (!ACTIVE.has(s.state)) { const was = s.ended; s.ended = true; return !was; }
+    if (!s.pid_gone_at) s.pid_gone_at = t;
+    if (t - s.pid_gone_at >= EXIT_GRACE_S * 1000) {
+      const ad = adapters.get(s.harness);
+      const why = ad && ad.onExit(s);
+      releaseHold(s, {});
+      s.ask = null;
+      s.ended = true;
+      s.last_error = why ? clip(`process_exited: ${why}`, 500) : 'process_exited';
+      setState(s, 'error');
+    }
+    return before !== s.state;
+  }
+  s.pid_gone_at = null;
+  if (!ACTIVE.has(s.state)) return false;
+  if (s.phase !== 'tool' && s.phase !== 'subagent' && s.state !== 'stalled') { s.cpu = { prev: new Map(), win: [] }; return false; }
+  let delta = 0;
+  const next = new Map();
+  for (const p of procs.descendants(snap, s.pid)) {
+    next.set(p.pid, p.cpu);
+    const prev = s.cpu.prev.get(p.pid);
+    delta += prev === undefined ? (s.cpu.primed ? p.cpu : 0) : Math.max(0, p.cpu - prev);
+  }
+  s.cpu.prev = next;
+  s.cpu.primed = true;
+  s.cpu.win.push({ t, d: delta });
+  s.cpu.win = s.cpu.win.filter((w) => t - w.t <= 60000);
+  const sum = s.cpu.win.reduce((a, w) => a + w.d, 0);
+  if (sum >= CPU_FLOOR_S && delta > 0) progress(s);
+  return before !== s.state;
 }
 
 // ---------- HTTP ----------
@@ -813,11 +904,13 @@ const server = http.createServer(async (req, res) => {
       const s = sessions.get(decodeURIComponent(parts[2]));
       if (!s) return send(res, 404, { error: 'no such session' });
       const b = JSON.parse((await readBody(req)) || '{}');
-      if (b.snooze_minutes) routeControl({ op: 'snooze', session_id: s.id, minutes: b.snooze_minutes });
-      if (b.never_stall !== undefined) routeControl({ op: 'never_stall', session_id: s.id, value: b.never_stall });
-      if (b.stall_after_s) routeControl({ op: 'stall_after', session_id: s.id, seconds: b.stall_after_s });
-      if (b.ack) routeControl({ op: 'ack', session_id: s.id });
-      if (b.label) s.label = clip(b.label, 12);
+      await inActor(s.id, () => {
+        if (b.snooze_minutes) routeControl({ op: 'snooze', session_id: s.id, minutes: b.snooze_minutes });
+        if (b.never_stall !== undefined) routeControl({ op: 'never_stall', session_id: s.id, value: b.never_stall });
+        if (b.stall_after_s) routeControl({ op: 'stall_after', session_id: s.id, seconds: b.stall_after_s });
+        if (b.ack) routeControl({ op: 'ack', session_id: s.id });
+        if (b.label) s.label = clip(b.label, 12);
+      });
       publish();
       return send(res, 200, sessions.has(s.id) ? fullView(s) : { removed: true });
     }
@@ -847,10 +940,9 @@ async function main() {
   procs.snapshot(20000).then((p) => log(p ? `process sampler ready (${p.size} processes)` : 'process sampler unavailable: liveness blind'));
   setInterval(heartbeat, 5 * 60 * 1000);
   setInterval(() => tick().catch((e) => log(`tick error: ${e.message}`)), TICK_MS);
-  const stopStream = db.stream('inbox', onInboxEvent, log);
   server.on('error', (e) => { log(`cannot listen on 127.0.0.1:${PORT}: ${e.message}`); process.exit(1); });
   server.listen(PORT, '127.0.0.1', () => log(`relay on 127.0.0.1:${PORT}  stall_after_s=${STALL_AFTER_S} hold_s=${HOLD_S} db=${cfg.db} ns=${cfg.ns}`));
-
+  let stopStream = () => {};
   let stopping = false;
   const shutdown = async () => {
     if (stopping) return;
@@ -865,6 +957,8 @@ async function main() {
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
   process.on('SIGBREAK', shutdown);
+  await loadResults(); // before the inbox: a reply_id handled before a restart is not acted on again
+  if (!stopping) stopStream = db.stream('inbox', onInboxEvent, log);
 }
 
 main();
