@@ -118,6 +118,12 @@ Known limits:
 - Not built: Tile, local dashboard, autostart, restart recovery, ntfy fallback, reply-result pushes, a hook installer.
 - Security is one shared secret in the database path plus a bearer token on localhost. Anyone who has the secret can read your session text and approve tool calls. Session text passes through Google.
 
+Known issues (open, from code review; none can approve something you did not approve):
+
+- Turning remote answering off (`away=false`) in the same batch as a new approval can be processed after that approval, so the watch can still answer it once.
+- If saving a resume claim is slow (up to 15 s), a session resumed locally at the same moment can get a second, competing resume.
+- A slow database write that times out can still land after the reply's final status, moving it back to `queued`. Fixing this needs version-checked writes.
+
 ## Documentation
 
 - [docs/setup.md](docs/setup.md): full setup from zero, including your own Firebase project and hook wiring.
