@@ -120,10 +120,8 @@ Known limits:
 
 Known issues (open, from the pre-release review; none can approve something you did not approve):
 
-- Sending the same free text twice to a session in the same state (for example "continue", or a retry after a failed resume) is treated as a duplicate, and the second send does not run.
 - A second queued free-text reply to a session replaces the first; the first stays `queued` and is never delivered.
-- A late, older snapshot can clear a pending approval notification on the watch. The approval stays visible in the app.
-- Narrow races: a reply result can be rewritten to `queued` after it expired, and a manual retry after a state change can send a reply twice.
+- Narrow race: a reply result can be rewritten to `queued` after it expired.
 
 ## Documentation
 

@@ -51,6 +51,7 @@ class AlertWork(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                 val gen = inputData.getString("gen") ?: return Result.success()
                 val cmd = JSONObject(inputData.getString("cmd") ?: return Result.success())
                 val rid = cmd.getString("reply_id")
+                PendingSends.put(ctx, sid, cmd) // a retry from the session screen re-sends this, same id
                 var sent = false
                 for (i in 0 until 3) {
                     try {
@@ -64,9 +65,10 @@ class AlertWork(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, p
                         delay(2_000L shl i)
                     }
                 }
-                // Not sent or no answer yet: a later tap on the same alert re-sends the same reply_id.
-                if (!sent) { Alerts.status(ctx, sid, gen, "Not sent: no link. Open the session to retry"); return Result.success() }
+                // Not sent or no answer yet: the session screen offers a retry of this exact command (PendingSends).
+                if (!sent) { Alerts.status(ctx, sid, gen, "Not sent: no link. Open the session and tap to retry"); return Result.success() }
                 val r = Store.rtdb.awaitResult(rid, 30_000)
+                if (!r?.optString("status").isNullOrEmpty()) PendingSends.done(ctx, sid, rid)
                 val why = r?.optString("error").orEmpty()
                 when (r?.optString("status")) {
                     "delivered" -> Alerts.cancel(ctx, sid, gen)

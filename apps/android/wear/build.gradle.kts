@@ -34,4 +34,5 @@ dependencies {
     implementation("androidx.wear:wear:1.3.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303") // real org.json for JVM tests (android.jar has stubs)
 }

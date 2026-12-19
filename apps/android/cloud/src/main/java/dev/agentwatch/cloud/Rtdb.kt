@@ -91,17 +91,17 @@ class Rtdb(
 
 object Commands {
     /**
-     * reply_id for an answer (4.5): a function of the session, what is being answered (the open ask,
-     * else the current state episode), the kind and the payload. Every retry of the same answer, from
-     * the notification, the session screen or after an ambiguous failure, is the same command, which
-     * the relay handles once; it is never re-sent under a fresh id.
+     * reply_id for an answer to an ask (4.5): approve / deny / choice are a function of the session,
+     * the ask, the kind and the payload, so every retry of that answer, from any path, is one command.
+     * Free text is different: saying the same thing twice can be deliberate, so [text] gets a fresh id
+     * per send, and a retry re-sends the persisted command (see the wear PendingSends), never a new one.
      */
     fun replyId(sessionId: String, askId: String?, stateSince: Long, kind: String, payload: String = ""): String =
         UUID.nameUUIDFromBytes("$sessionId|${askId?.let { "ask:$it" } ?: "since:$stateSince"}|$kind|$payload".toByteArray()).toString()
 
-    private fun base(s: Session, kind: String, source: String, payload: String = "") = JSONObject()
+    private fun base(s: Session, kind: String, source: String, payload: String = "", fresh: Boolean = false) = JSONObject()
         .put("type", "reply")
-        .put("reply_id", replyId(s.id, s.ask?.id, s.stateSince, kind, payload))
+        .put("reply_id", if (fresh) UUID.randomUUID().toString() else replyId(s.id, s.ask?.id, s.stateSince, kind, payload))
         .put("session_id", s.id)
         .put("kind", kind)
         .put("source", source)
@@ -122,7 +122,7 @@ object Commands {
         .put("sent_at", Instant.now().toString())
 
     fun text(s: Session, text: String, source: String) =
-        base(s, "text", source, text).put("text", text).apply { s.ask?.let { put("ask_id", it.id) } }
+        base(s, "text", source, fresh = true).put("text", text).apply { s.ask?.let { put("ask_id", it.id) } }
 }
 
 /** Spec 4.5 choice matching, on the device before sending. Returns the canonical label or null. */

@@ -30,6 +30,13 @@ sealed interface AlertDecision {
             return Actions(s)
         }
 
+        /**
+         * Whether a snapshot clears a session's alert: the session left the alerted state [was], and
+         * the snapshot is not older than the alert ([alertRev]); a stale snapshot says nothing about it.
+         */
+        fun reconcileCancels(was: String, nowState: String?, snapRev: Long, alertRev: Long): Boolean =
+            snapRev >= alertRev && nowState != was
+
         /** Notification generation: a result or follow-up only touches the notification it belongs to. */
         fun generation(m: PushMsg): String =
             "${m.kind}|${m.askId.orEmpty()}|" + if (m.askId == null) m.rev.toString() else ""

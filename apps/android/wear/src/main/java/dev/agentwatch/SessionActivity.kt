@@ -80,6 +80,7 @@ import dev.agentwatch.cloud.Message
 import dev.agentwatch.cloud.Session
 import dev.agentwatch.cloud.State
 import dev.agentwatch.complication.suspected
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -116,7 +117,7 @@ private fun inputIntent(label: String): Intent {
     }
 }
 
-private data class Status(val text: String, val alert: Boolean = false)
+private data class Status(val text: String, val alert: Boolean = false, val retry: Boolean = false)
 
 private enum class SegStyle { PRIMARY, SECONDARY, NEUTRAL }
 
@@ -155,19 +156,28 @@ fun MessagesScreen(id: String, ambient: Boolean) {
         scope.launch { status = Status(openOnPhone(ctx, s), alert = true) }
     }
 
+    // A send whose fate is unknown survives here (and across restarts) until the relay answers it;
+    // tapping the status line re-sends it unchanged, same reply_id, even if the session moved on.
+    var unsent by remember { mutableStateOf(PendingSends.get(ctx, id)) }
+    LaunchedEffect(id) { if (unsent != null && status == null) status = Status("UNCONFIRMED REPLY · TAP TO RETRY", true, retry = true) }
+
     fun send(cmd: JSONObject) {
         pending = null
         replyOpen = false
         status = Status("SENDING…")
+        val rid = cmd.getString("reply_id")
+        PendingSends.put(ctx, id, cmd)
+        unsent = cmd
         scope.launch {
             try {
-                val rid = Store.rtdb.send(cmd)
+                Store.rtdb.send(cmd)
                 val at = fmtClock(ctx, System.currentTimeMillis())
                 status = Status("SENT $at · WAITING FOR AGENT")
                 val r = Store.rtdb.awaitResult(rid)
+                if (!r?.optString("status").isNullOrEmpty()) { PendingSends.done(ctx, id, rid); unsent = PendingSends.get(ctx, id) }
                 val why = r?.optString("reason").orEmpty().ifEmpty { r?.optString("error").orEmpty() }
                 status = when (r?.optString("status")) {
-                    null -> Status("SENT $at · WAITING FOR AGENT")
+                    null, "" -> Status("SENT $at · NO ANSWER · TAP TO RETRY", true, retry = true)
                     "delivered" -> Status("DELIVERED $at")
                     "queued" -> Status("QUEUED $at")
                     "expired" -> Status("TOO LATE: THE AGENT MOVED ON", true)
@@ -177,8 +187,10 @@ fun MessagesScreen(id: String, ambient: Boolean) {
                     }
                 }
                 Store.pull()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                status = Status("NOT SENT · NO LINK", true)
+                status = Status("NOT SENT · TAP TO RETRY", true, retry = true)
             }
         }
     }
@@ -290,7 +302,7 @@ fun MessagesScreen(id: String, ambient: Boolean) {
         // Title + status line: do not scroll. Tapping retries when offline.
         Column(
             Modifier.align(Alignment.TopCenter).padding(top = 17.dp).fillMaxWidth()
-                .clickable { retry++; Store.pullAsync() },
+                .clickable { val u = unsent; if (u != null && !offline && status?.retry == true) send(u) else { retry++; Store.pullAsync() } },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {

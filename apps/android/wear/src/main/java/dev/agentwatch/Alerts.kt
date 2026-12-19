@@ -151,7 +151,10 @@ object Alerts {
         }
     }
 
-    /** Cancels notifications whose session left the state it alerted for (5.6). */
+    /**
+     * Cancels notifications whose session left the state it alerted for (5.6), judged only by a
+     * snapshot at least as new as the alert: an older snapshot cannot clear a newer alert.
+     */
     @Synchronized
     fun reconcile(ctx: Context, snap: Snapshot?) {
         val sessions = snap?.sessions?.associateBy { it.id } ?: return
@@ -159,7 +162,9 @@ object Alerts {
             val tag = n.tag ?: continue
             if (n.id != NID) continue
             val was = n.notification.extras.getString(X_STATE) ?: continue
-            if (sessions[tag]?.state?.wire != was) nm(ctx).cancel(tag, NID)
+            if (AlertDecision.reconcileCancels(was, sessions[tag]?.state?.wire, snap.rev, memo(ctx).getLong("r:$tag", 0))) {
+                nm(ctx).cancel(tag, NID)
+            }
         }
     }
 

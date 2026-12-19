@@ -84,10 +84,32 @@ class AlertDecisionTest {
         assertNotEquals(first, Commands.replyId(s.id, "a-1", s.stateSince, "deny"))
         assertNotEquals(first, Commands.replyId(s.id, "a-2", s.stateSince, "approve"))
         assertNotEquals(first, Commands.replyId("B", "a-1", s.stateSince, "approve"))
-        // Free text with no ask: stable within the state episode, new once the session moved on.
-        assertEquals(Commands.replyId("A", null, 5, "text", "go"), Commands.replyId("A", null, 5, "text", "go"))
-        assertNotEquals(Commands.replyId("A", null, 5, "text", "go"), Commands.replyId("A", null, 6, "text", "go"))
-        assertNotEquals(Commands.replyId("A", null, 5, "text", "go"), Commands.replyId("A", null, 5, "text", "stop"))
+    }
+
+    @Test fun freeText_eachDeliberateSendIsNew_retryKeepsItsId() {
+        val s = session("A", State.IDLE)
+        val first = Commands.text(s, "continue", "watch_voice")
+        val again = Commands.text(s, "continue", "watch_voice") // said twice on purpose: two commands
+        assertNotEquals(first.getString("reply_id"), again.getString("reply_id"))
+        // A retry re-sends the persisted command itself, so its id survives any state change.
+        val retried = org.json.JSONObject(first.toString())
+        assertEquals(first.getString("reply_id"), retried.getString("reply_id"))
+        // Approvals stay deterministic for the same ask.
+        val ask = session("A", State.NEEDS_INPUT, "a-1")
+        assertEquals(
+            Commands.approve(ask, true, "watch_keyboard").getString("reply_id"),
+            Commands.approve(ask, true, "phone").getString("reply_id"),
+        )
+    }
+
+    @Test fun staleSnapshotNeverClearsNewerAlert() {
+        // Snapshot-less approval shown at rev 12; a delayed snapshot at rev 11 still says "working".
+        assertEquals(false, AlertDecision.reconcileCancels("needs_input", "working", snapRev = 11, alertRev = 12))
+        // A snapshot at or past the alert that shows the session moved on does clear it.
+        assertEquals(true, AlertDecision.reconcileCancels("needs_input", "working", snapRev = 12, alertRev = 12))
+        assertEquals(true, AlertDecision.reconcileCancels("needs_input", null, snapRev = 13, alertRev = 12))
+        // Still in the alerted state: kept.
+        assertEquals(false, AlertDecision.reconcileCancels("needs_input", "needs_input", snapRev = 13, alertRev = 12))
     }
 
     @Test fun generationsDifferPerAsk_soResultsCannotTouchANewerAlert() {
