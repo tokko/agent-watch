@@ -1,0 +1,7 @@
+{
+  "secret": "<long-random-hex-string>",
+  "token": "<another-long-random-hex-string>",
+  "db": "http://127.0.0.1:9000",
+  "ns": "demo-agentwatch",
+  "port": 8765
+}

@@ -1,0 +1,12 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "aw": {
+      "$secret": {
+        ".read": true,
+        ".write": true
+      }
+    }
+  }
+}

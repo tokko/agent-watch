@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760" width="1200" height="760" role="img" aria-label="Session state machine: only working can become stalled, after 10 minutes with no progress signal of any kind. Progress signals are any hook event, transcript growth, CPU or I/O by the tool's process tree and loopback peers, and child process births or exits. If the harness is killed with no Stop or SessionEnd, the session goes to error after a 30-second grace. needs_input and done never stall." style="color:#1b1b1b">
+  <style>
+    .t{font-family:'Segoe UI',system-ui,sans-serif;font-size:12px;fill:currentColor}
+    .s{font-size:11px}
+    .b{font-weight:600}
+    .h{font-size:13px;font-weight:700}
+    .m{font-family:Consolas,'Cascadia Mono',monospace;font-size:11px}
+    .st{font-family:Consolas,'Cascadia Mono',monospace;font-size:13px;font-weight:700}
+    .c{text-anchor:middle}
+    .e{text-anchor:end}
+    .box{fill:none;stroke:currentColor;stroke-width:1.4}
+    .ln{fill:none;stroke:currentColor;stroke-width:1.2}
+    .acc{stroke:#D9730D;stroke-width:2.2}
+    .acct{fill:#D9730D}
+    .panel{fill:currentColor;fill-opacity:.04;stroke:currentColor;stroke-opacity:.45}
+  </style>
+  <defs>
+    <marker id="ss-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+    <marker id="ss-x" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#D9730D"/></marker>
+  </defs>
+
+  <text class="t h" x="20" y="28">Only working can stall, after 10 min with no progress signal of any kind; any one signal clears it</text>
+
+  <!-- ========== STATES ========== -->
+
+  <rect class="box" x="480" y="60" width="140" height="48" rx="24"/>
+  <text class="t st c" x="550" y="90">idle</text>
+
+  <rect class="box" x="480" y="270" width="140" height="48" rx="24" style="stroke-width:2"/>
+  <text class="t st c" x="550" y="300">working</text>
+
+  <rect class="box" x="120" y="270" width="150" height="48" rx="24"/>
+  <text class="t st c" x="195" y="300">needs_input</text>
+
+  <rect class="box" x="820" y="270" width="140" height="48" rx="24"/>
+  <text class="t st c" x="890" y="300">done</text>
+
+  <rect class="box" x="980" y="60" width="140" height="48" rx="24"/>
+  <text class="t st c" x="1050" y="90">error</text>
+
+  <rect class="box acc" x="480" y="480" width="140" height="48" rx="24"/>
+  <text class="t st c acct" x="550" y="510">stalled</text>
+
+  <!-- idle <-> working -->
+  <line class="ln" x1="535" y1="108" x2="535" y2="268" marker-end="url(#ss-a)"/>
+  <text class="t s e" x="526" y="172">prompt submitted,</text>
+  <text class="t s e" x="526" y="186">or first tool / model event</text>
+  <line class="ln" x1="565" y1="270" x2="565" y2="110" marker-end="url(#ss-a)"/>
+  <text class="t s" x="574" y="186">user interrupt</text>
+
+  <!-- needs_input -> idle -->
+  <path class="ln" d="M195,270 V82 H478" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="330" y="72">user interrupt</text>
+
+  <!-- needs_input <-> working -->
+  <line class="ln" x1="270" y1="285" x2="478" y2="285" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="374" y="262">tool result · PermissionDenied ·</text>
+  <text class="t s c" x="374" y="276">next tool/model event ·</text>
+  <text class="t s c" x="374" y="257" style="display:none"></text>
+  <line class="ln" x1="480" y1="307" x2="272" y2="307" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="374" y="328">ask: PermissionRequest,</text>
+  <text class="t s c" x="374" y="342">AskUserQuestion, Elicitation;</text>
+  <text class="t s c" x="374" y="356">agy: gated tool silent 45 s</text>
+
+  <!-- done <-> working -->
+  <line class="ln" x1="820" y1="285" x2="622" y2="285" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="720" y="276">new prompt</text>
+  <line class="ln" x1="620" y1="307" x2="818" y2="307" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="720" y="328">turn ended (Stop),</text>
+  <text class="t s c" x="720" y="342">also from needs_input</text>
+
+  <!-- working <-> stalled -->
+  <line class="ln acc" x1="535" y1="318" x2="535" y2="478" marker-end="url(#ss-x)"/>
+  <text class="t s e" x="526" y="378">now − last_progress_at</text>
+  <text class="t s e" x="526" y="392">&gt; stall_after_s (default 600),</text>
+  <text class="t s e" x="526" y="406">not snoozed, not never_stall</text>
+
+  <line class="ln acc" x1="565" y1="480" x2="565" y2="320" marker-end="url(#ss-x)"/>
+  <text class="t s" x="574" y="378">any one P1–P7 signal</text>
+  <text class="t s" x="574" y="392">(section 3 of tech spec)</text>
+  <text class="t s" x="574" y="406">→ working, or what the</text>
+  <text class="t s" x="574" y="420">event itself implies</text>
+
+  <!-- stalled -> done -->
+  <path class="ln" d="M620,504 H890 V320" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="755" y="496">turn ended (Stop)</text>
+  <text class="t s c" x="550" y="548">one alert on entry; one repeat after 2 × stall_after_s; then silent</text>
+
+  <!-- done / error -> idle -->
+  <path class="ln" d="M890,270 V102 H622" marker-end="url(#ss-a)"/>
+  <text class="t s" x="898" y="180">acknowledged, or</text>
+  <text class="t s" x="898" y="194">done_ttl_s 1800 s</text>
+  <line class="ln" x1="980" y1="75" x2="622" y2="75" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="800" y="67">acknowledged (dismissed / replied) or done_ttl_s 1800 s</text>
+
+  <!-- any -> error (harness killed) -->
+  <line class="ln" x1="1050" y1="162" x2="1050" y2="110" marker-end="url(#ss-a)"/>
+  <text class="t s c" x="1050" y="178">from any state:</text>
+  <text class="t s c" x="1050" y="192">StopFailure, failed model</text>
+  <text class="t s c" x="1050" y="206">request, Stop.error</text>
+  <text class="t s b c acct" x="1050" y="228">harness PID gone +</text>
+  <text class="t s b c acct" x="1050" y="242">no Stop/SessionEnd:</text>
+  <text class="t s b c acct" x="1050" y="256">error after 30 s grace</text>
+
+  <!-- any -> removed -->
+  <text class="t s c" x="1050" y="490">from any state:</text>
+  <text class="t s c" x="1050" y="504">SessionEnd, or idle 12 h</text>
+  <line class="ln" x1="1050" y1="512" x2="1050" y2="536" marker-end="url(#ss-a)"/>
+  <circle cx="1050" cy="548" r="10" fill="none" stroke="currentColor" stroke-width="1.4"/>
+  <circle cx="1050" cy="548" r="5" fill="currentColor"/>
+  <text class="t s c" x="1050" y="576">removed</text>
+
+  <!-- ========== SECTION 3: progress signals panel ========== -->
+
+  <rect class="panel" x="40" y="592" width="1120" height="150" rx="8"/>
+  <text class="t b" x="54" y="612">Section 3 · stalled means no progress signal of any kind for stall_after_s</text>
+  <text class="t s" x="54" y="628">Any one of these sets last_progress_at = now while the session is working:</text>
+
+  <text class="t m" x="54" y="652">P1</text>
+  <text class="t s" x="88" y="652">any hook event for the session (including subagent events)</text>
+  <text class="t m" x="54" y="668">P2</text>
+  <text class="t s" x="88" y="668">transcript file grew, or its mtime changed (transcript_path)</text>
+  <text class="t m" x="54" y="684">P3</text>
+  <text class="t s" x="88" y="684">CPU time by the tool process tree + loopback peers ≥ 0.5 s / 60 s window</text>
+  <text class="t m" x="54" y="700">P4</text>
+  <text class="t s" x="88" y="700">I/O bytes by the tool process tree + loopback peers ≥ 16 KB / 60 s window</text>
+  <text class="t m" x="54" y="716">P5</text>
+  <text class="t s" x="88" y="716">a process was created or exited inside the tool process tree</text>
+  <text class="t m" x="54" y="732">P6, P7</text>
+  <text class="t s" x="113" y="732">harness-process read bytes (model phase); watched paths changed (opt-in globs)</text>
+
+  <!-- panel right column -->
+  <line class="ln" x1="600" y1="632" x2="600" y2="738" style="stroke-opacity:.3"/>
+
+  <text class="t b" x="618" y="652">Overrides (per session)</text>
+  <text class="t s" x="618" y="670">snooze_until: 15 / 30 / 60 min buttons; timer paused</text>
+  <text class="t s" x="618" y="686">never_stall: known idle-waiter, never stalls</text>
+  <text class="t s" x="618" y="702">stall_after_s: global → harness → project → session</text>
+
+  <text class="t b" x="618" y="722">Not signals</text>
+  <text class="t s" x="618" y="738">wall-clock duration, the harness's own CPU, console output</text>
+</svg>

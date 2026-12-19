@@ -1,0 +1,152 @@
+{
+  "description": "agent-watch relay hooks (project-scoped). Need AW_RELAY_DIR (set by codex-aw.js) and a trusted project + hooks (codex-aw.js grants both per run).",
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "PreModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "PostModelRequest": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "PermissionRequest": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 150,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 10,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "Interrupt": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 3,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$AW_RELAY_DIR/hook.js\" codex",
+            "timeout": 3,
+            "commandWindows": "node \"$env:AW_RELAY_DIR/hook.js\" codex"
+          }
+        ]
+      }
+    ]
+  }
+}

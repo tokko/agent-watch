@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 456" width="456" height="456" font-family="'Google Sans','Product Sans','Roboto','Segoe UI',sans-serif">
+<title>F3 Stack</title>
+<defs><clipPath id="face"><circle cx="228" cy="228" r="228"/></clipPath></defs>
+<rect width="456" height="456" fill="#111"/>
+<g clip-path="url(#face)">
+<circle cx="228" cy="228" r="228" fill="#000"/>
+<path d="M243.3 8.5 A220 220 0 0 1 410.4 105.0" fill="none" stroke="#EE76CC" stroke-width="5" stroke-linecap="round"/>
+<path d="M425.7 131.6 A220 220 0 0 1 425.7 324.4" fill="none" stroke="#EE76CC" stroke-width="5" stroke-linecap="round"/>
+<path d="M410.4 351.0 A220 220 0 0 1 243.3 447.5" fill="none" stroke="#EE76CC" stroke-width="5" stroke-linecap="round"/>
+<path d="M212.7 447.5 A220 220 0 0 1 45.6 351.0" fill="none" stroke="#5FD8E6" stroke-width="5" stroke-linecap="round"/>
+<path d="M30.3 324.4 A220 220 0 0 1 30.3 131.6" fill="none" stroke="#5FD8E6" stroke-width="5" stroke-linecap="round"/>
+<path d="M45.6 105.0 A220 220 0 0 1 212.7 8.5" fill="none" stroke="#4A2340" stroke-width="5" stroke-linecap="round"/>
+<text x="228" y="74" text-anchor="middle" fill="#EE76CC" font-size="16" font-weight="700" letter-spacing="2">FRI 18 DEC</text>
+<text x="228" y="146" text-anchor="middle" fill="#5FD8E6" font-size="72" font-weight="700" letter-spacing="-1">14:37</text>
+<rect x="52" y="172" width="352" height="46" rx="23" fill="#1B0F19"/>
+<polygon points="80,186 89,195 80,204 71,195" fill="#EE76CC"/>
+<text x="102" y="203" fill="#5FD8E6" font-size="24" font-weight="700">CL</text>
+<text x="146" y="201" fill="#EE76CC" font-size="16" font-weight="700" letter-spacing="1">NEEDS YOU</text>
+<text x="384" y="203" text-anchor="end" fill="#5FD8E6" font-size="20" font-weight="700">4m</text>
+<rect x="52" y="226" width="352" height="46" rx="23" fill="#1B0F19"/>
+<polygon points="80,240 90.35,256.65 69.65,256.65" fill="#EE76CC" stroke="#EE76CC" stroke-width="2.2" stroke-linejoin="round"/>
+<text x="102" y="257" fill="#5FD8E6" font-size="24" font-weight="700">CX</text>
+<text x="146" y="255" fill="#EE76CC" font-size="16" font-weight="700" letter-spacing="1">SILENT</text>
+<text x="384" y="257" text-anchor="end" fill="#5FD8E6" font-size="20" font-weight="700">12m</text>
+<rect x="52" y="280" width="352" height="46" rx="23" fill="#1B0F19"/>
+<path d="M72.8 295.8 L87.2 310.2 M87.2 295.8 L72.8 310.2" stroke="#EE76CC" stroke-width="4.5" stroke-linecap="round"/>
+<text x="102" y="311" fill="#5FD8E6" font-size="24" font-weight="700">AG</text>
+<text x="146" y="309" fill="#EE76CC" font-size="16" font-weight="700" letter-spacing="1">ERROR</text>
+<text x="384" y="311" text-anchor="end" fill="#5FD8E6" font-size="20" font-weight="700">2m</text>
+<circle cx="172" cy="351" r="5.4" fill="#5FD8E6"/>
+<circle cx="188" cy="351" r="5.4" fill="#5FD8E6"/>
+<text x="202" y="357" fill="#2B6C74" font-size="16" font-weight="700">2 working · 1 done</text>
+<path d="M178 399.2 C165.2 391.2 170.8 381.6 178 388.4 C185.2 381.6 190.8 391.2 178 399.2Z" fill="#EE76CC"/>
+<text x="192" y="402" fill="#5FD8E6" font-size="22" font-weight="700">72</text>
+<rect x="246" y="386" width="20" height="11" rx="2" fill="#EE76CC"/><rect x="266" y="389" width="3" height="5" fill="#EE76CC"/>
+<text x="274" y="402" fill="#5FD8E6" font-size="22" font-weight="700">84%</text>
+</g>
+</svg>

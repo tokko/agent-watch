@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 456" width="456" height="456" font-family="'Google Sans','Product Sans','Roboto','Segoe UI',sans-serif">
+<title>W3 Session messages</title>
+<defs><clipPath id="w3-face"><circle cx="228" cy="228" r="228"/></clipPath></defs>
+<rect width="456" height="456" fill="#111"/>
+<g clip-path="url(#w3-face)">
+<circle cx="228" cy="228" r="228" fill="#000"/>
+<text x="228" y="32" text-anchor="middle" fill="#5FD8E6" font-size="20" font-weight="600">14:37</text>
+<polygon points="152.0078125,44 160.0078125,52 152.0078125,60 144.0078125,52" fill="#EE76CC"/><text x="170" y="60" fill="#5FD8E6" font-size="24" font-weight="700">agent-watch</text>
+<rect x="46" y="90" width="342" height="136" rx="18" fill="#1B0F19"/>
+<rect x="60" y="100" width="84" height="24" rx="7.2" fill="#2B6C74"/><text x="102" y="117.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CLAUDE</text>
+<text x="374" y="119" text-anchor="end" fill="#2B6C74" font-size="20" font-weight="700">14:33</text>
+<text x="60" y="153" fill="#5FD8E6" font-size="24" font-weight="400">Row 3 now shows +N more</text>
+<text x="60" y="183" fill="#5FD8E6" font-size="24" font-weight="400">above three alerts. Next I</text>
+<text x="60" y="213" fill="#5FD8E6" font-size="24" font-weight="400">need to run the Wear…<tspan fill="#2B6C74" font-size="20" font-weight="700"> more</tspan></text>
+<rect x="47" y="235" width="362" height="108" rx="19" fill="#1B0F19" stroke="#EE76CC" stroke-width="2"/>
+<polygon points="70,250 78,258 70,266 62,258" fill="#EE76CC"/>
+<text x="86" y="264" fill="#EE76CC" font-size="18" font-weight="700" letter-spacing="1">APPROVE?</text>
+<text x="392" y="264" text-anchor="end" fill="#5FD8E6" font-size="20" font-weight="700">4m</text>
+<text x="60" y="297" fill="#5FD8E6" font-size="24" font-weight="400">Bash: gradlew</text>
+<text x="60" y="327" fill="#5FD8E6" font-size="24" font-weight="400">:wear:assembleDebug</text>
+<path d="M53.1 361.4 Q44.9 350.0 58.9 350.0 L160.0 350.0 Q174.0 350.0 174.0 364.0 L174.0 427.3 Q174.0 441.3 160.5 437.4 L160.5 437.4 L153.3 434.9 L146.1 432.2 L139.0 429.2 L132.1 426.0 L125.2 422.5 L118.5 418.8 L111.9 414.9 L105.4 410.7 L99.1 406.3 L93.0 401.7 L87.0 396.9 L81.2 391.9 L75.6 386.6 L70.1 381.2 L64.9 375.6 L59.8 369.8 L55.0 363.9 L53.1 361.4 Z" fill="none" stroke="#5FD8E6" stroke-width="2"/>
+<text x="130" y="388" text-anchor="middle" fill="#5FD8E6" font-size="20" font-weight="700">Deny</text>
+<path d="M182.0 364.0 Q182.0 350.0 196.0 350.0 L252.0 350.0 Q266.0 350.0 266.0 364.0 L266.0 430.7 Q266.0 444.7 252.1 446.7 L252.1 446.7 L244.5 447.4 L236.8 447.8 L229.2 448.0 L221.5 447.9 L213.8 447.5 L206.2 446.9 L198.5 446.0 L195.8 445.6 L195.8 445.6 Q182.0 443.1 182.0 429.1 Z" fill="none" stroke="#2B6C74" stroke-width="2"/>
+<rect x="215.3" y="371" width="17.4" height="30" rx="4.5" fill="none" stroke="#5FD8E6" stroke-width="2.4"/><path d="M221 395.9 H227" stroke="#5FD8E6" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M274.0 364.0 Q274.0 350.0 288.0 350.0 L397.1 350.0 Q411.1 350.0 402.9 361.4 L402.9 361.4 L398.2 367.4 L393.2 373.3 L388.0 379.0 L382.7 384.4 L377.1 389.7 L371.4 394.9 L365.5 399.8 L359.4 404.4 L353.2 408.9 L346.8 413.2 L340.2 417.2 L333.6 421.0 L326.8 424.6 L319.8 427.9 L312.8 431.0 L305.7 433.8 L298.4 436.4 L291.1 438.7 L287.6 439.8 L287.6 439.8 Q274.0 443.1 274.0 429.1 Z" fill="#5FD8E6"/>
+<text x="325" y="388" text-anchor="middle" fill="#000" font-size="20" font-weight="700">Approve</text>
+<path d="M445.1 181.8 A222 222 0 0 1 445.1 274.2" fill="none" stroke="#2B6C74" stroke-width="4" stroke-linecap="round"/><path d="M449.5 243.5 A222 222 0 0 1 445.1 274.2" fill="none" stroke="#5FD8E6" stroke-width="4" stroke-linecap="round"/>
+</g>
+</svg>

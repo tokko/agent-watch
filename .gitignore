@@ -1,0 +1,15 @@
+aw.local.json
+node_modules/
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+.firebase/
+*-debug.log
+tools/sandbox/.claude/settings.local.json
+services/relay/.tmp/
+
+*.log
+google-services.json
+service-account*.json

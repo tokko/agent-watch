@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 1102" width="700" height="1102" font-family="'Google Sans','Product Sans','Roboto','Segoe UI',sans-serif">
+<title>W3 Session messages, thread unrolled</title>
+<rect width="700" height="1102" fill="#111"/>
+<rect x="0" y="0" width="456" height="1102" fill="#000"/>
+<rect x="75.5" y="24" width="305" height="44" rx="22" fill="none" stroke="#2B6C74" stroke-width="1.5"/>
+<rect x="94.5" y="34" width="13.9" height="24" rx="3.6" fill="none" stroke="#5FD8E6" stroke-width="2.0"/><path d="M99.1 53.9 H103.9" stroke="#5FD8E6" stroke-width="2.0" stroke-linecap="round"/>
+<text x="119.5" y="53" fill="#5FD8E6" font-size="20" font-weight="700">Older messages on phone</text>
+<rect x="68.75" y="80.8" width="340.5" height="134.5" rx="17.25" fill="none" stroke="#2B6C74" stroke-width="1.5"/>
+<rect x="82.8" y="90.8" width="50.5" height="22.5" rx="7.2" fill="none" stroke="#2B6C74" stroke-width="1.5"/><text x="108" y="107.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">YOU</text>
+<text x="396" y="109" text-anchor="end" fill="#2B6C74" font-size="20" font-weight="700">14:02</text>
+<text x="82" y="143" fill="#5FD8E6" font-size="24" font-weight="400">Add the three attention row</text>
+<text x="82" y="173" fill="#5FD8E6" font-size="24" font-weight="400">sources and wire them to the</text>
+<text x="82" y="203" fill="#5FD8E6" font-size="24" font-weight="400">snapshot store.</text>
+<rect x="46" y="224" width="342" height="344" rx="18" fill="#1B0F19"/>
+<rect x="60" y="234" width="84" height="24" rx="7.2" fill="#2B6C74"/><text x="102" y="251.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CLAUDE</text>
+<text x="374" y="253" text-anchor="end" fill="#2B6C74" font-size="20" font-weight="700">14:09</text>
+<text x="60" y="287" fill="#5FD8E6" font-size="24" font-weight="400">Added AttentionRowSource</text>
+<text x="60" y="317" fill="#5FD8E6" font-size="24" font-weight="400">for row 0 to row 2. Each one</text>
+<text x="60" y="347" fill="#5FD8E6" font-size="24" font-weight="400">reads the top three sessions</text>
+<text x="60" y="377" fill="#5FD8E6" font-size="24" font-weight="400">by urgency from the</text>
+<text x="60" y="407" fill="#5FD8E6" font-size="24" font-weight="400">snapshot store and publishes</text>
+<text x="60" y="437" fill="#5FD8E6" font-size="24" font-weight="400">label, age and a state code.</text>
+<text x="60" y="467" fill="#5FD8E6" font-size="24" font-weight="400">[...] Manifest entries are in</text>
+<text x="60" y="497" fill="#5FD8E6" font-size="24" font-weight="400">place for all three. Next I</text>
+<text x="60" y="527" fill="#5FD8E6" font-size="24" font-weight="400">want to confirm the build.</text>
+<text x="60" y="554" fill="#2B6C74" font-size="20" font-weight="700">cut · full text on phone</text>
+<rect x="68.75" y="576.8" width="340.5" height="104.5" rx="17.25" fill="none" stroke="#2B6C74" stroke-width="1.5"/>
+<rect x="82.8" y="586.8" width="50.5" height="22.5" rx="7.2" fill="none" stroke="#2B6C74" stroke-width="1.5"/><text x="108" y="603.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">YOU</text>
+<text x="396" y="605" text-anchor="end" fill="#2B6C74" font-size="20" font-weight="700">14:21</text>
+<text x="82" y="639" fill="#5FD8E6" font-size="24" font-weight="400">Good. Make row 3 show +N</text>
+<text x="82" y="669" fill="#5FD8E6" font-size="24" font-weight="400">more above three alerts.</text>
+<rect x="46" y="690" width="342" height="136" rx="18" fill="#1B0F19"/>
+<rect x="60" y="700" width="84" height="24" rx="7.2" fill="#2B6C74"/><text x="102" y="717.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CLAUDE</text>
+<text x="374" y="719" text-anchor="end" fill="#2B6C74" font-size="20" font-weight="700">14:33</text>
+<text x="60" y="753" fill="#5FD8E6" font-size="24" font-weight="400">Row 3 now shows +N more</text>
+<text x="60" y="783" fill="#5FD8E6" font-size="24" font-weight="400">above three alerts. Next I</text>
+<text x="60" y="813" fill="#5FD8E6" font-size="24" font-weight="400">need to run the Wear…<tspan fill="#2B6C74" font-size="20" font-weight="700"> more</tspan></text>
+<rect x="47" y="835" width="362" height="108" rx="19" fill="#1B0F19" stroke="#EE76CC" stroke-width="2"/>
+<polygon points="70,850 78,858 70,866 62,858" fill="#EE76CC"/>
+<text x="86" y="864" fill="#EE76CC" font-size="18" font-weight="700" letter-spacing="1">APPROVE?</text>
+<text x="392" y="864" text-anchor="end" fill="#5FD8E6" font-size="20" font-weight="700">4m</text>
+<text x="60" y="897" fill="#5FD8E6" font-size="24" font-weight="400">Bash: gradlew</text>
+<text x="60" y="927" fill="#5FD8E6" font-size="24" font-weight="400">:wear:assembleDebug</text>
+<path d="M20 964 H436" stroke="#2B6C74" stroke-width="1.5" stroke-dasharray="6 6"/>
+<g transform="translate(0 628)"><path d="M53.1 361.4 Q44.9 350.0 58.9 350.0 L160.0 350.0 Q174.0 350.0 174.0 364.0 L174.0 427.3 Q174.0 441.3 160.5 437.4 L160.5 437.4 L153.3 434.9 L146.1 432.2 L139.0 429.2 L132.1 426.0 L125.2 422.5 L118.5 418.8 L111.9 414.9 L105.4 410.7 L99.1 406.3 L93.0 401.7 L87.0 396.9 L81.2 391.9 L75.6 386.6 L70.1 381.2 L64.9 375.6 L59.8 369.8 L55.0 363.9 L53.1 361.4 Z" fill="none" stroke="#5FD8E6" stroke-width="2"/>
+<text x="130" y="388" text-anchor="middle" fill="#5FD8E6" font-size="20" font-weight="700">Deny</text>
+<path d="M182.0 364.0 Q182.0 350.0 196.0 350.0 L252.0 350.0 Q266.0 350.0 266.0 364.0 L266.0 430.7 Q266.0 444.7 252.1 446.7 L252.1 446.7 L244.5 447.4 L236.8 447.8 L229.2 448.0 L221.5 447.9 L213.8 447.5 L206.2 446.9 L198.5 446.0 L195.8 445.6 L195.8 445.6 Q182.0 443.1 182.0 429.1 Z" fill="none" stroke="#2B6C74" stroke-width="2"/>
+<rect x="215.3" y="371" width="17.4" height="30" rx="4.5" fill="none" stroke="#5FD8E6" stroke-width="2.4"/><path d="M221 395.9 H227" stroke="#5FD8E6" stroke-width="2.4" stroke-linecap="round"/>
+<path d="M274.0 364.0 Q274.0 350.0 288.0 350.0 L397.1 350.0 Q411.1 350.0 402.9 361.4 L402.9 361.4 L398.2 367.4 L393.2 373.3 L388.0 379.0 L382.7 384.4 L377.1 389.7 L371.4 394.9 L365.5 399.8 L359.4 404.4 L353.2 408.9 L346.8 413.2 L340.2 417.2 L333.6 421.0 L326.8 424.6 L319.8 427.9 L312.8 431.0 L305.7 433.8 L298.4 436.4 L291.1 438.7 L287.6 439.8 L287.6 439.8 Q274.0 443.1 274.0 429.1 Z" fill="#5FD8E6"/>
+<text x="325" y="388" text-anchor="middle" fill="#000" font-size="20" font-weight="700">Approve</text></g>
+<path d="M450 690 H460 V944 H450" fill="none" stroke="#5FD8E6" stroke-width="2"/>
+<text x="472" y="822" fill="#5FD8E6" font-family="'Segoe UI',sans-serif" font-size="14" font-weight="600">in view when opened</text>
+<text x="472" y="42" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">top of the thread: the phone has</text>
+<text x="472" y="60" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">the rest</text>
+<text x="472" y="153" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">user prompt: outline, right</text>
+<text x="472" y="383" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">agent reply, opened by a tap: the</text>
+<text x="472" y="401" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">full stored text, 500 characters at</text>
+<text x="472" y="419" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">most (shorter in this drawing)</text>
+<text x="472" y="729" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">closed: 3 lines, then … more</text>
+<text x="472" y="928" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">open ask: always the last item</text>
+<text x="472" y="969" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">below: pinned, does not scroll</text>
+<text x="472" y="1023" fill="#9aa0a8" font-family="'Segoe UI',sans-serif" font-size="14">Deny · open on phone · Approve</text>
+</svg>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Trust hint for the RECEIVE_COMPLICATION_DATA check. Unverified for WFF: the face got data on
+         Wear OS 6 either way; the component name WFF uses here is a guess. -->
+    <string name="safe_faces" translatable="false">dev.agentwatch.face/androidx.wear.watchface.WatchFaceService</string>
+</resources>

@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 456 456" width="456" height="456" font-family="'Google Sans','Product Sans','Roboto','Segoe UI',sans-serif">
+<title>W2 Session list</title>
+<defs><clipPath id="w2-face"><circle cx="228" cy="228" r="228"/></clipPath></defs>
+<rect width="456" height="456" fill="#111"/>
+<g clip-path="url(#w2-face)">
+<circle cx="228" cy="228" r="228" fill="#000"/>
+<text x="228" y="32" text-anchor="middle" fill="#5FD8E6" font-size="20" font-weight="600">14:37</text>
+<text x="228" y="66" text-anchor="middle" font-size="18" font-weight="700" letter-spacing="1.5"><tspan fill="#EE76CC">3 NEED YOU</tspan><tspan fill="#2B6C74"> · 6 SESSIONS</tspan></text>
+<rect x="46" y="82" width="364" height="90" rx="26" fill="#1B0F19"/>
+<polygon points="80,115 92,127 80,139 68,127" fill="#EE76CC"/>
+<text x="108" y="121" fill="#5FD8E6" font-size="28" font-weight="700">agent-watch</text>
+<text x="392" y="121" text-anchor="end" fill="#5FD8E6" font-size="24" font-weight="700">4m</text>
+<rect x="108" y="133" width="84" height="24" rx="7.2" fill="#2B6C74"/><text x="150" y="150.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CLAUDE</text>
+<text x="202" y="152" fill="#EE76CC" font-size="18" font-weight="700" letter-spacing="1">NEEDS YOU</text>
+<rect x="46" y="178" width="364" height="90" rx="26" fill="#1B0F19"/>
+<polygon points="80,211 93.8,233.2 66.2,233.2" fill="#EE76CC" stroke="#EE76CC" stroke-width="3.0" stroke-linejoin="round"/>
+<text x="108" y="217" fill="#5FD8E6" font-size="28" font-weight="700">seed</text>
+<text x="392" y="217" text-anchor="end" fill="#5FD8E6" font-size="24" font-weight="700">12m</text>
+<rect x="108" y="229" width="73" height="24" rx="7.2" fill="#2B6C74"/><text x="144.5" y="246.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CODEX</text>
+<text x="191" y="248" fill="#EE76CC" font-size="18" font-weight="700" letter-spacing="1">SILENT</text>
+<rect x="46" y="274" width="364" height="90" rx="26" fill="#1B0F19"/>
+<path d="M70.4 309.4 L89.6 328.6 M89.6 309.4 L70.4 328.6" stroke="#EE76CC" stroke-width="6.0" stroke-linecap="round"/>
+<text x="108" y="313" fill="#5FD8E6" font-size="28" font-weight="700">arcane-duel</text>
+<text x="392" y="313" text-anchor="end" fill="#5FD8E6" font-size="24" font-weight="700">2m</text>
+<rect x="108" y="325" width="136" height="24" rx="7.2" fill="#2B6C74"/><text x="176" y="342.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">ANTIGRAVITY</text>
+<text x="254" y="344" fill="#EE76CC" font-size="18" font-weight="700" letter-spacing="1">ERROR</text>
+<g transform="translate(228 370) scale(0.84) translate(-228 -370)" opacity="0.7"><rect x="46.75" y="370.75" width="362.5" height="88.5" rx="25.25" fill="none" stroke="#2B6C74" stroke-width="1.5"/>
+<circle cx="80" cy="415" r="7.2" fill="#5FD8E6"/>
+<text x="108" y="409" fill="#5FD8E6" font-size="28" font-weight="700">umbra</text>
+<text x="392" y="409" text-anchor="end" fill="#2B6C74" font-size="24" font-weight="700">34m</text>
+<rect x="108" y="421" width="84" height="24" rx="7.2" fill="#2B6C74"/><text x="150" y="438.7" text-anchor="middle" fill="#5FD8E6" font-size="16" font-weight="800" letter-spacing="0.6">CLAUDE</text>
+<text x="202" y="440" fill="#2B6C74" font-size="18" font-weight="700" letter-spacing="1">WORKING</text></g>
+<path d="M445.1 181.8 A222 222 0 0 1 445.1 274.2" fill="none" stroke="#2B6C74" stroke-width="4" stroke-linecap="round"/><path d="M445.1 181.8 A222 222 0 0 1 449.5 212.5" fill="none" stroke="#5FD8E6" stroke-width="4" stroke-linecap="round"/>
+</g>
+</svg>

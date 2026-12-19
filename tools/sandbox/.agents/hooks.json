@@ -1,0 +1,56 @@
+{
+  "agent-watch": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "node ../../../services/relay/hook.js antigravity",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ../../../services/relay/hook.js antigravity",
+        "timeout": 10
+      }
+    ],
+    "PostInvocation": [
+      {
+        "type": "command",
+        "command": "node ../../../services/relay/hook.js antigravity",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ../../../services/relay/hook.js antigravity",
+        "timeout": 10
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../../../services/relay/hook.js antigravity",
+            "timeout": 150
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ../../../services/relay/hook.js antigravity",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
