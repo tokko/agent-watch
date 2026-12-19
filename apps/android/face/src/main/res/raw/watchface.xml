@@ -724,15 +724,295 @@
         </Group>
         </Complication>
         </ComplicationSlot>
+        <!-- User complication left of the time (meant for weather). Edit: long-press > Customize. -->
+        <ComplicationSlot slotId="6" name="cl" x="60" y="80" width="64" height="64"
+            supportedTypes="SHORT_TEXT RANGED_VALUE SMALL_IMAGE MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+        <DefaultProviderPolicy defaultSystemProvider="SUNRISE_SUNSET" defaultSystemProviderType="SHORT_TEXT" />
+        <BoundingOval x="0" y="0" width="64" height="64" />
+        <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="21" y="10" width="22" height="22" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="34" width="60" height="21">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Arc centerX="32" centerY="32" width="58" height="58" startAngle="0" endAngle="360">
+                <Stroke color="#FF2B6C74" thickness="3" cap="ROUND" />
+            </Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Arc centerX="32" centerY="32" width="58" height="58" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="[COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? 360 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) : 0" />
+                <Stroke color="#FF5FD8E6" thickness="3" cap="ROUND" />
+            </Arc>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="21" y="10" width="22" height="22" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="34" width="60" height="21">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="SMALL_IMAGE">
+        <PartImage x="15" y="15" width="34" height="34">
+            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="19" y="19" width="26" height="26" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        </ComplicationSlot>
+        <!-- User complication right of the time (meant for timer). -->
+        <ComplicationSlot slotId="7" name="cr" x="332" y="80" width="64" height="64"
+            supportedTypes="SHORT_TEXT RANGED_VALUE SMALL_IMAGE MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+        <DefaultProviderPolicy defaultSystemProvider="STEP_COUNT" defaultSystemProviderType="SHORT_TEXT" />
+        <BoundingOval x="0" y="0" width="64" height="64" />
+        <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="21" y="10" width="22" height="22" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="34" width="60" height="21">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Arc centerX="32" centerY="32" width="58" height="58" startAngle="0" endAngle="360">
+                <Stroke color="#FF2B6C74" thickness="3" cap="ROUND" />
+            </Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Arc centerX="32" centerY="32" width="58" height="58" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="[COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? 360 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) : 0" />
+                <Stroke color="#FF5FD8E6" thickness="3" cap="ROUND" />
+            </Arc>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="21" y="10" width="22" height="22" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="34" width="60" height="21">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="15" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="SMALL_IMAGE">
+        <PartImage x="15" y="15" width="34" height="34">
+            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="64" height="64">
+            <Ellipse x="0" y="0" width="64" height="64"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="19" y="19" width="26" height="26" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        </ComplicationSlot>
+        <!-- Small user complication left of the summary (meant for an app shortcut, e.g. WhatsApp). -->
+        <ComplicationSlot slotId="8" name="bl" x="84" y="351" width="40" height="40"
+            supportedTypes="SHORT_TEXT RANGED_VALUE SMALL_IMAGE MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+        <DefaultProviderPolicy defaultSystemProvider="APP_SHORTCUT" defaultSystemProviderType="SMALL_IMAGE" />
+        <BoundingOval x="0" y="0" width="40" height="40" />
+        <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="10" y="1" width="20" height="20" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="23" width="36" height="18">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="12" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Arc centerX="20" centerY="20" width="36" height="36" startAngle="0" endAngle="360">
+                <Stroke color="#FF2B6C74" thickness="2" cap="ROUND" />
+            </Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Arc centerX="20" centerY="20" width="36" height="36" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="[COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? 360 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) : 0" />
+                <Stroke color="#FF5FD8E6" thickness="2" cap="ROUND" />
+            </Arc>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="10" y="1" width="20" height="20" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="23" width="36" height="18">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="12" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="SMALL_IMAGE">
+        <PartImage x="7" y="7" width="26" height="26">
+            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="11" y="11" width="18" height="18" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        </ComplicationSlot>
+        <!-- Small user complication right of the summary (spare). -->
+        <ComplicationSlot slotId="9" name="br" x="332" y="351" width="40" height="40"
+            supportedTypes="SHORT_TEXT RANGED_VALUE SMALL_IMAGE MONOCHROMATIC_IMAGE" isCustomizable="TRUE">
+        <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT" />
+        <BoundingOval x="0" y="0" width="40" height="40" />
+        <Complication type="SHORT_TEXT">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="10" y="1" width="20" height="20" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="23" width="36" height="18">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="12" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="RANGED_VALUE">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Arc centerX="20" centerY="20" width="36" height="36" startAngle="0" endAngle="360">
+                <Stroke color="#FF2B6C74" thickness="2" cap="ROUND" />
+            </Arc>
+        </PartDraw>
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Arc centerX="20" centerY="20" width="36" height="36" startAngle="0" endAngle="360">
+                <Transform target="endAngle" value="[COMPLICATION.RANGED_VALUE_MAX] &gt; [COMPLICATION.RANGED_VALUE_MIN] ? 360 * clamp(([COMPLICATION.RANGED_VALUE_VALUE] - [COMPLICATION.RANGED_VALUE_MIN]) / ([COMPLICATION.RANGED_VALUE_MAX] - [COMPLICATION.RANGED_VALUE_MIN]), 0, 1) : 0" />
+                <Stroke color="#FF5FD8E6" thickness="2" cap="ROUND" />
+            </Arc>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="10" y="1" width="20" height="20" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        <PartText x="2" y="23" width="36" height="18">
+            <Text align="CENTER" ellipsis="TRUE">
+                <Font family="SYNC_TO_DEVICE" size="12" weight="BOLD" color="#FF5FD8E6">
+                    <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>
+                </Font>
+            </Text>
+            <Variant mode="AMBIENT" target="alpha" value="170" />
+        </PartText>
+        </Complication>
+        <Complication type="SMALL_IMAGE">
+        <PartImage x="7" y="7" width="26" height="26">
+            <Image resource="[COMPLICATION.SMALL_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        <Complication type="MONOCHROMATIC_IMAGE">
+        <PartDraw x="0" y="0" width="40" height="40">
+            <Ellipse x="0" y="0" width="40" height="40"><Fill color="#FF1B0F19" /></Ellipse>
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartDraw>
+        <PartImage x="11" y="11" width="18" height="18" tintColor="#FFEE76CC">
+            <Image resource="[COMPLICATION.MONOCHROMATIC_IMAGE]" />
+            <Variant mode="AMBIENT" target="alpha" value="0" />
+        </PartImage>
+        </Complication>
+        </ComplicationSlot>
         <!-- Summary line: SummarySource, SHORT_TEXT -->
-        <ComplicationSlot slotId="3" name="summary" x="88" y="356" width="280" height="30"
+        <ComplicationSlot slotId="3" name="summary" x="134" y="356" width="188" height="30"
             supportedTypes="SHORT_TEXT" isCustomizable="TRUE">
         <DefaultProviderPolicy defaultSystemProvider="EMPTY" defaultSystemProviderType="SHORT_TEXT"
             primaryProvider="dev.agentwatch/dev.agentwatch.complication.SummarySource"
             primaryProviderType="SHORT_TEXT" />
-        <BoundingBox x="0" y="0" width="280" height="30" />
+        <BoundingBox x="0" y="0" width="188" height="30" />
         <Complication type="SHORT_TEXT">
-        <PartText x="0" y="0" width="280" height="30">
+        <PartText x="0" y="0" width="188" height="30">
             <Text align="CENTER" ellipsis="TRUE">
                 <Font family="SYNC_TO_DEVICE" size="16" weight="BOLD" color="#FF2B6C74">
                     <Template>%s<Parameter expression="[COMPLICATION.TEXT]" /></Template>

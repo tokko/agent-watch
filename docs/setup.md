@@ -113,6 +113,8 @@ Open the Agent Watch app on the watch once: it asks for notification permission,
 
 Long-press the current watch face, swipe to the end of the list, add **Agent Watch F3b** and select it. Its row, summary and ring slots default to the watch app's complication data sources, so no manual complication setup is needed. If the rows stay empty, open the Agent Watch app once and return to the face.
 
+Four more slots are yours to fill (long-press the face > Customize): two round ones beside the time (meant for weather and a timer) and two small ones beside the summary line (an app shortcut such as WhatsApp, and a spare). Each takes short text, a ranged value, an icon or an image.
+
 ## Wiring the hooks
 
 Hooks are always project-scoped: agent-watch never writes to `%USERPROFILE%\.claude`, `%USERPROFILE%\.codex` or `%USERPROFILE%\.gemini`. Only sessions started in a wired project report to the relay.
