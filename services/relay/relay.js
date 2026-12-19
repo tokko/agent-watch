@@ -23,6 +23,7 @@ const EXIT_GRACE_S = 30;
 const IDLE_REMOVE_S = 12 * 3600;
 const LONG_RUN_S = 7200;
 const CMD_MAX_AGE_S = 600;
+const QUEUE_MAX = 10; // queued text replies per session
 const RESULT_TTL_S = 3600;
 const TICK_MS = 5000;
 const SAMPLE_EVERY = 3; // process sampling every 15 s
@@ -84,7 +85,7 @@ function newSession(harness, nativeId, cwd) {
     cpu: { prev: new Map(), win: [] },
     tool: null,
     holds: new Map(), // ask id -> { resolve, timer }: each held hook answers only its own ask
-    queued: null,
+    queue: [], // text replies waiting for a resume, delivered in order (FIFO), each with its own result
     resuming: 0, // R3 launch time; blocks a second resume until the resumed process reports
     ended: false,
     sim: false,
@@ -526,11 +527,12 @@ async function routeReply(cmd, replyId) {
       progress(s);
       return { status: 'delivered', via: 'native' };
     }
-    if (canResume(s)) {
+    if (canResume(s) && !s.queue.length) {
       if (!(await startResume(s, text, replyId))) return { status: 'failed', via: 'none', error: 'resume_failed' };
       return { status: 'delivered', via: 'resume' };
     }
-    s.queued = { reply_id: replyId, text, at: now(), ask_id: cmd.ask_id || null }; // ask_id re-checked at delivery
+    if (s.queue.length >= QUEUE_MAX) return { status: 'failed', via: 'none', error: 'queue_full' };
+    s.queue.push({ reply_id: replyId, text, at: now(), ask_id: cmd.ask_id || null }); // ask_id re-checked at delivery
     return { status: 'queued', via: 'none' };
   }
   return { status: 'failed', via: 'none', error: 'unknown_kind' };
@@ -565,14 +567,21 @@ function routeControl(cmd) {
   return { status: 'delivered', via: 'none' };
 }
 
-// A result never goes back from delivered/failed/expired to queued (a late retry or claim write).
+// Writes for one reply_id run one after another (a slow "queued" PUT cannot land after a later
+// "expired"), and a result never goes back from delivered/failed/expired to queued.
 const TERMINAL = new Set(['delivered', 'failed', 'expired']);
 const finalResults = new Set(); // reply_ids with a terminal result
-async function writeResult(replyId, sessionId, r) {
-  if (!TERMINAL.has(r.status) && finalResults.has(replyId)) return;
+const resultWrites = new Map(); // reply_id -> tail of its write chain
+function writeResult(replyId, sessionId, r) {
   results.set(replyId, now());
-  if (TERMINAL.has(r.status)) finalResults.add(replyId);
-  await db.put(`results/${replyId}`, { type: 'reply_result', reply_id: replyId, session_id: sessionId || null, status: r.status, via: r.via, error: r.error || null, at: iso() });
+  const p = (resultWrites.get(replyId) || Promise.resolve()).catch(() => {}).then(() => {
+    if (!TERMINAL.has(r.status) && finalResults.has(replyId)) return;
+    if (TERMINAL.has(r.status)) finalResults.add(replyId);
+    return db.put(`results/${replyId}`, { type: 'reply_result', reply_id: replyId, session_id: sessionId || null, status: r.status, via: r.via, error: r.error || null, at: iso() });
+  });
+  resultWrites.set(replyId, p);
+  p.catch(() => {}).then(() => { if (resultWrites.get(replyId) === p) resultWrites.delete(replyId); });
+  return p;
 }
 
 // A failed RTDB call (result lookup, result write, inbox delete) is retried with backoff while the
@@ -665,25 +674,21 @@ async function tick() {
     // done/error TTL, idle removal
     if ((s.state === 'done' || s.state === 'error') && t - s.state_since > DONE_TTL_S * 1000) setState(s, 'idle');
     // (kept while a queued reply or a resume is pending, so the reply gets its result)
-    if (s.state === 'idle' && !s.sim && !s.queued && !s.resuming && (s.ended || t - s.state_since > IDLE_REMOVE_S * 1000)) { removeSession(s); changed = true; continue; }
-    // queued text expiry
-    if (s.queued && t - s.queued.at > CMD_MAX_AGE_S * 1000) {
-      const q = s.queued; s.queued = null;
-      writeResult(q.reply_id, s.id, { status: 'expired', via: 'none', error: 'no_delivery_path' }).catch(() => {});
-    }
-    // a resume that never reported within RESUME_WAIT_S: fail the queued reply, launch no competitor
-    if (s.queued && s.resuming && !s.resume_seen && t - s.resuming > RESUME_WAIT_S * 1000) {
-      const q = s.queued; s.queued = null;
-      writeResult(q.reply_id, s.id, { status: 'failed', via: 'none', error: 'resume_unconfirmed' }).catch(() => {});
-    }
-    // queued text that answered an ask: the ask must still be the open one when it is delivered
-    if (s.queued && s.queued.ask_id && (!s.ask || s.ask.id !== s.queued.ask_id)) {
-      const q = s.queued; s.queued = null;
-      writeResult(q.reply_id, s.id, { status: 'expired', via: 'none', error: 'ask_changed' }).catch(() => {});
-    }
-    // deliver queued text once the harness process has gone (R3)
-    if (s.queued && canResume(s) && s.state !== 'working') {
-      const q = s.queued; s.queued = null;
+    if (s.state === 'idle' && !s.sim && !s.queue.length && !s.resuming && (s.ended || t - s.state_since > IDLE_REMOVE_S * 1000)) { removeSession(s); changed = true; continue; }
+    // queued texts that can no longer be delivered: too old; a resume that never reported within
+    // RESUME_WAIT_S (no competitor is launched); an answer to an ask that is no longer the open one
+    const unconfirmed = s.resuming && !s.resume_seen && t - s.resuming > RESUME_WAIT_S * 1000;
+    s.queue = s.queue.filter((q) => {
+      let r = null;
+      if (t - q.at > CMD_MAX_AGE_S * 1000) r = { status: 'expired', via: 'none', error: 'no_delivery_path' };
+      else if (unconfirmed) r = { status: 'failed', via: 'none', error: 'resume_unconfirmed' };
+      else if (q.ask_id && (!s.ask || s.ask.id !== q.ask_id)) r = { status: 'expired', via: 'none', error: 'ask_changed' };
+      if (r) writeResult(q.reply_id, s.id, r).catch(() => {});
+      return !r;
+    });
+    // deliver the oldest queued text once the harness process has gone (R3); one resume at a time
+    if (s.queue.length && canResume(s) && s.state !== 'working') {
+      const q = s.queue.shift();
       changed = true;
       startResume(s, q.text, q.reply_id)
         .then((ok) => writeResult(q.reply_id, s.id, ok ? { status: 'delivered', via: 'resume' } : { status: 'failed', via: 'none', error: 'resume_failed' }))

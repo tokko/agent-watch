@@ -167,12 +167,20 @@ async function main() {
   console.log('ok  mock round trip: one token fetch, Bearer auth, HTTP v1 body, priority/ttl/collapse, error codes, 401 refresh+retry');
 
   // 2b. Key loading never echoes file content.
-  const tmp = path.join(os.tmpdir(), `aw-bad-key-${process.pid}.json`);
-  fs.writeFileSync(tmp, '{"private_key": "-----BEGIN PRIVATE KEY-----SECRETFRAGMENT');
-  assert.throws(() => fcm.loadKey(tmp), (e) => /not valid JSON/.test(e.message) && !/SECRETFRAGMENT|BEGIN/.test(e.message));
-  fs.unlinkSync(tmp);
-  assert.throws(() => fcm.loadKey(tmp), (e) => /no service account at/.test(e.message));
-  console.log('ok  loadKey: malformed and missing key files give sanitized errors');
+  // Temp file: AW_CHECK_TMP, else the system temp dir, else the git-ignored services/relay/.tmp.
+  let tmp = null;
+  for (const root of [process.env.AW_CHECK_TMP, os.tmpdir(), path.join(__dirname, '..', '.tmp')].filter(Boolean)) {
+    const f = path.join(root, `aw-bad-key-${process.pid}.json`);
+    try { fs.mkdirSync(root, { recursive: true }); fs.writeFileSync(f, '{"private_key": "-----BEGIN PRIVATE KEY-----SECRETFRAGMENT'); tmp = f; break; } catch { /* next */ }
+  }
+  if (tmp) {
+    assert.throws(() => fcm.loadKey(tmp), (e) => /not valid JSON/.test(e.message) && !/SECRETFRAGMENT|BEGIN/.test(e.message));
+    fs.unlinkSync(tmp);
+    assert.throws(() => fcm.loadKey(tmp), (e) => /no service account at/.test(e.message));
+    console.log('ok  loadKey: malformed and missing key files give sanitized errors');
+  } else {
+    console.log('skipped  loadKey: no writable temp dir; set AW_CHECK_TMP to a writable directory');
+  }
 
   // 2c. Relay transport against a fake sender/db: routing, retry, UNREGISTERED, supersede.
   await checkMake();

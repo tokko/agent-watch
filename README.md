@@ -118,11 +118,6 @@ Known limits:
 - Not built: Tile, local dashboard, autostart, restart recovery, ntfy fallback, reply-result pushes, a hook installer.
 - Security is one shared secret in the database path plus a bearer token on localhost. Anyone who has the secret can read your session text and approve tool calls. Session text passes through Google.
 
-Known issues (open, from the pre-release review; none can approve something you did not approve):
-
-- A second queued free-text reply to a session replaces the first; the first stays `queued` and is never delivered.
-- Narrow race: a reply result can be rewritten to `queued` after it expired.
-
 ## Documentation
 
 - [docs/setup.md](docs/setup.md): full setup from zero, including your own Firebase project and hook wiring.

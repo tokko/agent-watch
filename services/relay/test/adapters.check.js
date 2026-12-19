@@ -41,9 +41,26 @@ const stub = path.join(tmp, 'codex-stub.js');
 // stands in for codex.js: records its argv, then stays alive like a running resume would
 fs.writeFileSync(stub, `require('fs').appendFileSync(${JSON.stringify(launches)}, JSON.stringify(process.argv.slice(2)) + '\\n'); setTimeout(() => {}, ${STUB_MS});`);
 
-// Pass-through proxy between the relay and RTDB that fails chosen requests: "METHOD url-part" -> times.
+// Pass-through proxy between the relay and RTDB that fails chosen requests ("METHOD url-part" -> times)
+// or holds them back once ("METHOD url-part" -> ms).
 const failNext = new Map();
+const delayNext = new Map();
 const proxy = http.createServer((req, res) => {
+  for (const [f, ms] of delayNext) {
+    const [m, part] = f.split(' ');
+    if (req.method === m && req.url.includes(part)) {
+      delayNext.delete(f);
+      const body = [];
+      req.on('data', (c) => body.push(c));
+      req.on('end', () => setTimeout(() => {
+        const u = new URL(req.url, realDb);
+        const up = http.request(u, { method: req.method, headers: { ...req.headers, host: u.host } }, (ur) => { res.writeHead(ur.statusCode, ur.headers); ur.pipe(res); });
+        up.on('error', () => res.destroy());
+        up.end(Buffer.concat(body));
+      }, ms));
+      return;
+    }
+  }
   for (const [f, n] of failNext) {
     const [m, part] = f.split(' ');
     if (req.method === m && req.url.includes(part)) {
@@ -72,7 +89,7 @@ async function startRelay() {
   let out = '';
   relay.stdout.on('data', (d) => { out += d; if (process.env.AW_CHECK_VERBOSE) process.stdout.write(`  relay| ${d}`); });
   relay.stderr.on('data', (d) => { out += d; });
-  for (let i = 0; i < 100 && !/relay on 127/.test(out); i++) await sleep(100);
+  for (let i = 0; i < 300 && !/relay on 127/.test(out); i++) await sleep(100);
   assert.ok(/relay on 127/.test(out), `relay did not start:\n${out}`);
   for (let i = 0; i < 50 && !/inbox stream connected/.test(out); i++) await sleep(100);
 }
@@ -239,11 +256,12 @@ async function main() {
     r = await waitResult(two, null, 120);
     assert.strictEqual(r.status, 'failed'); assert.strictEqual(r.error, 'resume_unconfirmed');
     assert.ok(Date.now() - launchedAt < STUB_MS, 'failed while the first resume was still running');
+    for (let i = 0; i < 100 && launchCount() < 1; i++) await sleep(100); // a cold node start can take seconds
     assert.strictEqual(launchCount(), 1, 'no competing resume launched');
     const args = JSON.parse(fs.readFileSync(launches, 'utf8').trim().split('\n')[0]);
     assert.deepStrictEqual(args.slice(-5), ['-m', 'test-model', '--', resumeId, 'one']);
-    // once the first resumed process has exited, the next reply resumes again
-    await sleep(Math.max(0, STUB_MS + 500 - (Date.now() - launchedAt)));
+    // once the first resumed process has exited (STUB_MS after it recorded itself), the next reply resumes again
+    await sleep(Math.max(0, fs.statSync(launches).mtimeMs + STUB_MS + 1500 - Date.now()));
     r = await reply({ session_id: sid, kind: 'text', text: 'three' });
     assert.strictEqual(r.status, 'delivered'); assert.strictEqual(r.via, 'resume');
     for (let i = 0; i < 30 && launchCount() < 2; i++) await sleep(100); // the stub records itself once node is up
@@ -301,6 +319,53 @@ async function main() {
     await reply({ session_id: s.id, kind: 'deny', ask_id: s.ask.id });
     await p;
     console.log('ok 3b ask ids are unique across restarts');
+  }
+
+  // 10. Two queued texts are both kept and delivered in order, one resume at a time.
+  {
+    const native = uuid();
+    const h = codexSession(native);
+    const sid = `codex:${native}`;
+    await h('UserPromptSubmit', { prompt: 'p' });
+    const idA = await send({ session_id: sid, kind: 'text', text: 'first' });
+    const idB = await send({ session_id: sid, kind: 'text', text: 'second' });
+    assert.strictEqual((await waitResult(idA, 'queued')).status, 'queued');
+    assert.strictEqual((await waitResult(idB, 'queued')).status, 'queued');
+    const before = launchCount();
+    await h('Stop', { last_assistant_message: 'x' }); await h('SessionEnd', { reason: 'other' });
+    let r = await waitResult(idA, null, 120);
+    assert.strictEqual(r.status, 'delivered', 'first queued text delivered');
+    assert.strictEqual((await (await fetch(rt(`results/${idB}`))).json()).status, 'queued', 'second still waits for the first resume');
+    // the resumed run reports and ends; its process (the stub) exits after STUB_MS
+    await h('SessionStart', { source: 'resume' }); await h('Stop', { last_assistant_message: 'y' }); await h('SessionEnd', { reason: 'other' });
+    r = await waitResult(idB, null, 250);
+    assert.strictEqual(r.status, 'delivered', 'second queued text delivered after the first resume exited');
+    for (let i = 0; i < 30 && launchCount() < before + 2; i++) await sleep(100);
+    const texts = fs.readFileSync(launches, 'utf8').trim().split('\n').slice(before).map((l) => JSON.parse(l).slice(-1)[0]);
+    assert.deepStrictEqual(texts, ['first', 'second'], 'delivered in order, one launch each');
+    console.log('ok 10 queued texts are a FIFO: both delivered in order, each with its own result');
+  }
+
+  // 11. A slow "queued" write cannot land after the later "expired" for the same reply.
+  {
+    const h = codexSession(uuid());
+    await h('UserPromptSubmit', { prompt: 'p' });
+    const p1 = permission(h, 'echo slow1');
+    await sleep(200);
+    const s = (await api('GET', '/v1/sessions')).sessions.find((x) => x.ask && x.ask.text === 'Bash: echo slow1');
+    const id = `chk-slow-${Date.now()}`;
+    delayNext.set(`PUT results/${id}`, 7000); // longer than a tick: the expiry is written meanwhile
+    await fetch(rt(`inbox/${id}`), { method: 'PUT', body: JSON.stringify({ type: 'reply', reply_id: id, session_id: s.id, kind: 'text', text: 'late', ask_id: s.ask.id, source: 'phone', sent_at: new Date().toISOString() }) });
+    await sleep(300);
+    const p2 = permission(h, 'echo slow2'); // q1 is gone: the next tick expires the queued text
+    await sleep(200);
+    await h('SessionEnd', { reason: 'other' });
+    await Promise.all([p1, p2]);
+    for (let i = 0; i < 120 && (await (await fetch(rt(`inbox/${id}`))).json()); i++) await sleep(100);
+    await sleep(500);
+    const r = await (await fetch(rt(`results/${id}`))).json();
+    assert.strictEqual(r && r.status, 'expired', 'final result is the terminal one, not the delayed "queued"');
+    console.log('ok 11 result writes per reply_id are serialized; queued never lands after expired');
   }
 }
 
