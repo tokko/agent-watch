@@ -37,8 +37,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalContext
 import dev.agentwatch.cloud.Commands
 import dev.agentwatch.cloud.Detail
+import dev.agentwatch.cloud.PendingSends
 import dev.agentwatch.cloud.Rtdb
 import dev.agentwatch.cloud.Session
 import dev.agentwatch.cloud.Snapshot
@@ -49,6 +51,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import dev.agentwatch.cloud.Devices
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -126,15 +129,31 @@ private fun Screen(id: String?, pick: (String) -> Unit) {
         }
     }
 
+    // A send whose fate is unknown (PUT failed or no result yet) is kept with its reply_id until the
+    // relay answers; Retry re-sends that exact command. Only a deliberately new send gets a new id.
+    val ctx = LocalContext.current
+    var unsent by remember(id) { mutableStateOf(id?.let { PendingSends.get(ctx, it) }) }
+
     fun send(cmd: JSONObject, what: String) {
+        val sid = cmd.getString("session_id")
+        val rid = cmd.getString("reply_id")
+        PendingSends.put(ctx, sid, cmd)
+        unsent = cmd
         status = "Sending $what…"
         scope.launch {
             status = try {
-                val r = rtdb.awaitResult(rtdb.send(cmd))
-                if (r == null) "Sent to inbox · no answer from the relay yet"
-                else "${r.optString("status")}" + r.optString("via").takeIf { it.isNotEmpty() }?.let { " via $it" }.orEmpty() +
-                    r.optString("reason").takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty()
-            } catch (e: Exception) { "Not sent: ${e.message}" }
+                rtdb.send(cmd)
+                val r = rtdb.awaitResult(rid)
+                if (r?.optString("status").isNullOrEmpty()) "Not confirmed: no answer from the relay yet"
+                else {
+                    PendingSends.done(ctx, sid, rid)
+                    unsent = PendingSends.get(ctx, sid)
+                    r.optString("status") + r.optString("via").takeIf { it.isNotEmpty() }?.let { " via $it" }.orEmpty() +
+                        r.optString("reason").takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) { "Not confirmed: ${e.message}" }
             tick++
         }
     }
@@ -184,6 +203,12 @@ private fun Screen(id: String?, pick: (String) -> Unit) {
             }
         }
         status?.let { Text(it, color = Cyan, modifier = Modifier.background(PlumHi, RoundedCornerShape(8.dp)).padding(8.dp)) }
+        unsent?.let { u ->
+            if (status?.startsWith("Sending") != true) {
+                if (status == null) Text("Not confirmed: an earlier reply has no answer yet", color = Pink)
+                OutlinedButton(onClick = { send(u, "retry") }) { Text("Retry (same reply)", color = Cyan) }
+            }
+        }
 
         val msgs = detail?.messages.orEmpty()
         if (msgs.isNotEmpty()) {

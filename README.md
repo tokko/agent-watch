@@ -123,7 +123,6 @@ Known issues (open, from code review; none can approve something you did not app
 - Two queued text replies to one session can be delivered in the wrong order if the first one's result lookup is slow.
 - Acknowledging a finished session can drop text replies still queued for it; they stay `queued`.
 - A database error right after a queued reply is delivered can lose its final result, so it stays `queued`.
-- On the phone app, a reply whose confirmation was lost shows "Not sent"; sending it again can deliver it twice (the watch app retries safely).
 
 ## Documentation
 
